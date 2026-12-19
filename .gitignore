@@ -1,0 +1,81 @@
+# ========================
+# 构建产物与缓存
+# ========================
+build/
+**/build/
+.gradle/
+**/.gradle/
+.kotlin/
+**/.kotlin/
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+
+# 编译生成的二进制与包文件
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+app/release/
+release/
+
+# ========================
+# 本地配置与敏感密钥
+# ========================
+local.properties
+key.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+*.env.local
+
+# ========================
+# IDE 与编辑器
+# ========================
+.idea/
+.navigation/
+*.iml
+.vscode/
+*.swp
+*.swo
+*.orig
+*~
+
+# ========================
+# Native / NDK 构建文件
+# ========================
+.externalNativeBuild/
+.cxx/
+obj/
+
+# ========================
+# 日志、性能剖析与抓包
+# ========================
+captures/
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# ========================
+# 操作系统临时文件
+# ========================
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+.directory
