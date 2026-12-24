@@ -63,6 +63,7 @@ import app.camera.alibi.ui.components.SettingsScreen.Tiles.VideoCameraCapabiliti
 import app.camera.alibi.ui.components.SettingsScreen.Tiles.VideoRecorderBitrateTile
 import app.camera.alibi.ui.components.SettingsScreen.Tiles.VideoRecorderFrameRateTile
 import app.camera.alibi.ui.components.SettingsScreen.Tiles.VideoRecorderQualityTile
+import app.camera.alibi.ui.components.SettingsScreen.Tiles.VideoRecorderStabilizationTile
 import app.camera.alibi.ui.components.SettingsScreen.atoms.InAppLanguagePicker
 import app.camera.alibi.ui.components.SettingsScreen.atoms.ThemeSelector
 import app.camera.alibi.ui.components.atoms.GlobalSwitch
@@ -186,6 +187,10 @@ fun SettingsScreen(
                 capabilities = cameraCapabilities,
             )
             VideoRecorderFrameRateTile(
+                settings = settings,
+                capabilities = cameraCapabilities,
+            )
+            VideoRecorderStabilizationTile(
                 settings = settings,
                 capabilities = cameraCapabilities,
             )

@@ -1,5 +1,7 @@
 package app.camera.alibi.helpers
 
+import app.camera.alibi.db.VideoRecorderSettings
+
 /**
  * 纯 Kotlin 视频规格与帧率规划器，用于在不依赖 Android 运行时的前提下
  * 统一决策 CameraX 与 Camera2 高规/高速录制通路、智能帧率范围匹配及推荐码率。
@@ -40,6 +42,33 @@ object VideoRecordingPlanner {
     enum class EngineType {
         CAMERAX,
         CAMERA2_HIGH_SPEC,
+    }
+
+    enum class AppliedStabilization {
+        NONE,
+        EIS,
+        PREVIEW_EIS,
+        OIS,
+    }
+
+    fun resolveStabilization(
+        requestedMode: VideoRecorderSettings.StabilizationMode,
+        supportsVideoEis: Boolean,
+        supportsPreviewEis: Boolean,
+        supportsOis: Boolean,
+    ): AppliedStabilization {
+        return when (requestedMode) {
+            VideoRecorderSettings.StabilizationMode.OFF -> AppliedStabilization.NONE
+            VideoRecorderSettings.StabilizationMode.OPTICAL -> {
+                if (supportsOis) AppliedStabilization.OIS else AppliedStabilization.NONE
+            }
+            VideoRecorderSettings.StabilizationMode.AUTO -> when {
+                supportsVideoEis -> AppliedStabilization.EIS
+                supportsPreviewEis -> AppliedStabilization.PREVIEW_EIS
+                supportsOis -> AppliedStabilization.OIS
+                else -> AppliedStabilization.NONE
+            }
+        }
     }
 
     enum class FpsMatchKind {

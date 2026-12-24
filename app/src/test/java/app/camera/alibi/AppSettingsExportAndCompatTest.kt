@@ -1,6 +1,7 @@
 package app.camera.alibi
 
 import app.camera.alibi.db.AppSettings
+import app.camera.alibi.db.VideoRecorderSettings
 import app.camera.alibi.ui.RECORDER_INTERNAL_SELECTED_VALUE
 import app.camera.alibi.ui.RECORDER_MEDIA_SELECTED_VALUE
 import org.junit.Assert.assertEquals
@@ -66,5 +67,23 @@ class AppSettingsExportAndCompatTest {
         AppSettings.getDefaultInstance()
             .setIntervalDuration(5 * 60 * 1000L)
             .setMaxDuration(2 * 60 * 1000L)
+    }
+
+    @Test
+    fun stabilizationMode_defaultsToAutoForLegacyJsonAndRoundTrips() {
+        val legacyJson = """{"videoRecorderSettings":{"quality":"UHD"}}"""
+        val legacyParsed = AppSettings.fromExportedString(legacyJson)
+        assertEquals(
+            VideoRecorderSettings.StabilizationMode.AUTO,
+            legacyParsed.videoRecorderSettings.stabilizationMode,
+        )
+
+        VideoRecorderSettings.StabilizationMode.entries.forEach { mode ->
+            val updated = AppSettings.getDefaultInstance().setVideoRecorderSettings(
+                VideoRecorderSettings().setStabilizationMode(mode)
+            )
+            val roundTripped = AppSettings.fromExportedString(updated.exportToString())
+            assertEquals(mode, roundTripped.videoRecorderSettings.stabilizationMode)
+        }
     }
 }

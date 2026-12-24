@@ -288,6 +288,7 @@
     <string name="ui_settings_videoCapabilities_cameraXLine">CameraX: %1$s | FPS: %2$s</string>
     <string name="ui_settings_videoCapabilities_camera2Line">Camera2 Standard: Max %1$s | 4K max %2$s fps | FPS: %3$s</string>
     <string name="ui_settings_videoCapabilities_highSpeedLine">Camera2 HighSpeed (slow-mo only, not used): %1$s</string>
+    <string name="ui_settings_videoCapabilities_stabilizationLine">Stabilization: %1$s</string>
     <string name="ui_settings_videoCapabilities_oemLimitNote">Note: System Camera may offer 4K 60/120fps via vendor-private HAL modes not exposed to third-party apps.</string>
     <string name="ui_settings_videoCapabilities_unlockHint">Standard Camera2 session will unlock 4K / 60fps when CameraX is restricted (slow-motion HighSpeed sessions are disabled to prevent green-frame flicker).</string>
     <string name="ui_settings_videoCapabilities_none">None</string>
@@ -296,6 +297,17 @@
     <string name="ui_settings_videoQuality_badge_unsupported">Unsupported on primary camera (will fallback)</string>
     <string name="ui_settings_videoQuality_summary_line">Back max: %1$s @ %2$s fps</string>
     <string name="ui_settings_videoFps_supportedSummary">Supported FPS ranges: %1$s</string>
+    <string name="ui_settings_option_videoStabilization_title">Video stabilization</string>
+    <string name="ui_settings_option_videoStabilization_mode_auto">Auto (EIS)</string>
+    <string name="ui_settings_option_videoStabilization_mode_optical">Optical (OIS)</string>
+    <string name="ui_settings_option_videoStabilization_mode_off">Off</string>
+    <string name="ui_settings_option_videoStabilization_support_eisAndOis">Hardware support: EIS + OIS</string>
+    <string name="ui_settings_option_videoStabilization_support_eisOnly">Hardware support: EIS</string>
+    <string name="ui_settings_option_videoStabilization_support_oisOnly">Hardware support: OIS</string>
+    <string name="ui_settings_option_videoStabilization_support_none">No hardware stabilization exposed by this camera</string>
+    <string name="ui_settings_option_videoStabilization_hint_auto">Prefers electronic stabilization (EIS, coordinated with OIS by HAL) with slight FOV crop; falls back to OIS if EIS is unavailable.</string>
+    <string name="ui_settings_option_videoStabilization_hint_optical">Uses optical stabilization (OIS) only with full FOV and cleaner low-light video; turns off if unsupported.</string>
+    <string name="ui_settings_option_videoStabilization_hint_off">Disables video and optical stabilization for original FOV and lowest power usage.</string>
     <string name="ui_videoRecorder_spec_fallback_notice">Adjusted video spec to %1$s (requested %2$s is unsupported on this camera)</string>
     <string name="ui_videoRecorder_spec_active_camera2">Camera2 High-Spec (%1$s)</string>
     <string name="ui_videoRecorder_spec_active_camerax">CameraX (%1$s)</string>

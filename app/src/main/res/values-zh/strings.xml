@@ -274,6 +274,7 @@
     <string name="ui_settings_videoCapabilities_cameraXLine">CameraX：%1$s｜帧率：%2$s</string>
     <string name="ui_settings_videoCapabilities_camera2Line">Camera2 标准：最高 %1$s｜4K 上限 %2$s fps｜帧率：%3$s</string>
     <string name="ui_settings_videoCapabilities_highSpeedLine">Camera2 高速通道（仅限慢动作，常规录像不启用）：%1$s</string>
+    <string name="ui_settings_videoCapabilities_stabilizationLine">防抖支持：%1$s</string>
     <string name="ui_settings_videoCapabilities_oemLimitNote">注：系统相机的高规格（如 4K 120fps）通常走厂商私有 HAL 模式；第三方应用仅可使用上方标准/高速通道中硬件实际开放的组合。</string>
     <string name="ui_settings_videoCapabilities_unlockHint">当系统限制 CameraX 分辨率或帧率时，Alibi 将自动启用标准 Camera2 会话解锁 4K / 60fps（已禁用慢动作高速通道以防绿屏/黑屏闪烁）。</string>
     <string name="ui_settings_videoCapabilities_none">无</string>
@@ -282,6 +283,17 @@
     <string name="ui_settings_videoQuality_badge_unsupported">主摄受限（录制时将自动回退）</string>
     <string name="ui_settings_videoQuality_summary_line">后摄上限：%1$s @ %2$s fps</string>
     <string name="ui_settings_videoFps_supportedSummary">硬件支持帧率区间：%1$s</string>
+    <string name="ui_settings_option_videoStabilization_title">视频防抖</string>
+    <string name="ui_settings_option_videoStabilization_mode_auto">自动 (EIS)</string>
+    <string name="ui_settings_option_videoStabilization_mode_optical">仅光学 (OIS)</string>
+    <string name="ui_settings_option_videoStabilization_mode_off">关闭</string>
+    <string name="ui_settings_option_videoStabilization_support_eisAndOis">后摄硬件支持：EIS 电子防抖 + OIS 光学防抖</string>
+    <string name="ui_settings_option_videoStabilization_support_eisOnly">后摄硬件支持：EIS 电子防抖</string>
+    <string name="ui_settings_option_videoStabilization_support_oisOnly">后摄硬件支持：OIS 光学防抖</string>
+    <string name="ui_settings_option_videoStabilization_support_none">当前摄像头未向第三方应用暴露硬件防抖接口</string>
+    <string name="ui_settings_option_videoStabilization_hint_auto">优先使用电子防抖（由 HAL 自动协同光学防抖），画面更稳但有轻微裁切视野；不支持时自动回退至光学防抖。</string>
+    <string name="ui_settings_option_videoStabilization_hint_optical">仅开启光学防抖（无裁切、弱光画质更纯净）；摄像头不支持时自动关闭。</string>
+    <string name="ui_settings_option_videoStabilization_hint_off">关闭电子与光学防抖，保留原始视野并降低功耗。</string>
     <string name="ui_videoRecorder_spec_fallback_notice">已自动调整为 %1$s（当前摄像头不支持 %2$s）</string>
     <string name="ui_videoRecorder_spec_active_camera2">Camera2 高规通道（%1$s）</string>
     <string name="ui_videoRecorder_spec_active_camerax">CameraX（%1$s）</string>

@@ -19,6 +19,7 @@ import android.util.Range
 import android.view.Display
 import android.hardware.display.DisplayManager
 import android.view.Surface
+import app.camera.alibi.db.VideoRecorderSettings
 import app.camera.alibi.helpers.VideoRecordingPlanner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -32,6 +33,66 @@ interface VideoTorchControl {
     fun disableTorch()
     fun isHardwareTorchReallyEnabled(): Boolean
     fun hasTorchAvailable(): Boolean
+}
+
+internal fun applyCamera2Stabilization(
+    builder: CaptureRequest.Builder,
+    applied: VideoRecordingPlanner.AppliedStabilization,
+    supportsOis: Boolean,
+) {
+    when (applied) {
+        VideoRecordingPlanner.AppliedStabilization.EIS -> {
+            builder.set(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON,
+            )
+            // 按 Camera2 规范：开启 EIS 时禁止同时请求 OIS ON，由 HAL 内部协同光学防抖
+            if (supportsOis) {
+                builder.set(
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                )
+            }
+        }
+        VideoRecordingPlanner.AppliedStabilization.PREVIEW_EIS -> {
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION
+            } else {
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+            }
+            builder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, mode)
+            if (supportsOis) {
+                builder.set(
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                )
+            }
+        }
+        VideoRecordingPlanner.AppliedStabilization.OIS -> {
+            builder.set(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF,
+            )
+            if (supportsOis) {
+                builder.set(
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON,
+                )
+            }
+        }
+        VideoRecordingPlanner.AppliedStabilization.NONE -> {
+            builder.set(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF,
+            )
+            if (supportsOis) {
+                builder.set(
+                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -60,6 +121,10 @@ class Camera2VideoEngine(
     private var enableAudio: Boolean = true
     private var sensorOrientation: Int = 90
     private var hasFlashUnit: Boolean = false
+    private var supportsOpticalStabilization: Boolean = false
+    var activeStabilization: VideoRecordingPlanner.AppliedStabilization =
+        VideoRecordingPlanner.AppliedStabilization.NONE
+        private set
     private var isClosing: Boolean = false
 
     @Volatile
@@ -103,6 +168,7 @@ class Camera2VideoEngine(
         enableAudio: Boolean,
         useHighSpeedSession: Boolean = false,
         targetFrameRate: Int? = null,
+        stabilizationMode: VideoRecorderSettings.StabilizationMode = VideoRecorderSettings.StabilizationMode.AUTO,
         onPreempted: (String) -> Unit,
         onFatalError: (String) -> Unit,
     ): Boolean {
@@ -131,6 +197,28 @@ class Camera2VideoEngine(
 
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         hasFlashUnit = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+
+        val videoStabModes = characteristics
+            .get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
+            ?: IntArray(0)
+        val opticalStabModes = characteristics
+            .get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
+            ?: IntArray(0)
+        val supportsVideoEis = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON in videoStabModes
+        val supportsPreviewEis = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION in videoStabModes
+        supportsOpticalStabilization = CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON in opticalStabModes
+        activeStabilization = VideoRecordingPlanner.resolveStabilization(
+            requestedMode = stabilizationMode,
+            supportsVideoEis = supportsVideoEis,
+            supportsPreviewEis = supportsPreviewEis,
+            supportsOis = supportsOpticalStabilization,
+        )
+        Log.i(
+            TAG,
+            "Camera2 $cameraId stabilization requested=$stabilizationMode applied=$activeStabilization " +
+                "(videoEis=$supportsVideoEis, previewEis=$supportsPreviewEis, ois=$supportsOpticalStabilization)",
+        )
 
         val thread = HandlerThread("AlibiCamera2Engine").apply { start() }
         val handler = Handler(thread.looper)
@@ -268,6 +356,7 @@ class Camera2VideoEngine(
                 fpsRange?.let { range ->
                     set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(range.lower, range.upper))
                 }
+                applyCamera2Stabilization(this, activeStabilization, supportsOpticalStabilization)
                 if (torchRequested && hasFlashUnit) {
                     set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 }

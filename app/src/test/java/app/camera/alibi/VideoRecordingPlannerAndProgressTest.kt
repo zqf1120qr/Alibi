@@ -6,6 +6,7 @@ import app.camera.alibi.db.RecordingInformation
 import app.camera.alibi.db.VideoRecorderSettings
 import app.camera.alibi.helpers.BatchesFolder
 import app.camera.alibi.helpers.VideoRecordingPlanner
+import app.camera.alibi.helpers.VideoRecordingPlanner.AppliedStabilization
 import app.camera.alibi.helpers.VideoRecordingPlanner.EngineType
 import app.camera.alibi.helpers.VideoRecordingPlanner.FpsMatchKind
 import app.camera.alibi.helpers.VideoRecordingPlanner.FpsRange
@@ -228,5 +229,43 @@ class VideoRecordingPlannerAndProgressTest {
             VideoRecorderSettings(quality = "UHD", targetFrameRate = 60)
         )
         assertEquals(bytes4k60, BatchesFolder.requiredBytesForOneMinuteOfVideo(settings4k60))
+    }
+
+    @Test
+    fun resolveStabilization_handlesAutoOpticalOffAndFallbacks() {
+        val auto = VideoRecorderSettings.StabilizationMode.AUTO
+        val optical = VideoRecorderSettings.StabilizationMode.OPTICAL
+        val off = VideoRecorderSettings.StabilizationMode.OFF
+
+        assertEquals(
+            AppliedStabilization.EIS,
+            VideoRecordingPlanner.resolveStabilization(auto, supportsVideoEis = true, supportsPreviewEis = true, supportsOis = true),
+        )
+        assertEquals(
+            AppliedStabilization.PREVIEW_EIS,
+            VideoRecordingPlanner.resolveStabilization(auto, supportsVideoEis = false, supportsPreviewEis = true, supportsOis = true),
+        )
+        assertEquals(
+            AppliedStabilization.OIS,
+            VideoRecordingPlanner.resolveStabilization(auto, supportsVideoEis = false, supportsPreviewEis = false, supportsOis = true),
+        )
+        assertEquals(
+            AppliedStabilization.NONE,
+            VideoRecordingPlanner.resolveStabilization(auto, supportsVideoEis = false, supportsPreviewEis = false, supportsOis = false),
+        )
+
+        assertEquals(
+            AppliedStabilization.OIS,
+            VideoRecordingPlanner.resolveStabilization(optical, supportsVideoEis = true, supportsPreviewEis = true, supportsOis = true),
+        )
+        assertEquals(
+            AppliedStabilization.NONE,
+            VideoRecordingPlanner.resolveStabilization(optical, supportsVideoEis = true, supportsPreviewEis = true, supportsOis = false),
+        )
+
+        assertEquals(
+            AppliedStabilization.NONE,
+            VideoRecordingPlanner.resolveStabilization(off, supportsVideoEis = true, supportsPreviewEis = true, supportsOis = true),
+        )
     }
 }

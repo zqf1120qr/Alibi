@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -13,6 +15,7 @@ import android.util.Log
 import android.util.Range
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -99,6 +102,10 @@ class VideoRecorderService :
 
     @Volatile
     private var activeEngine: VideoRecordingPlanner.EngineType = VideoRecordingPlanner.EngineType.CAMERAX
+
+    @Volatile
+    private var activeStabilization: VideoRecordingPlanner.AppliedStabilization =
+        VideoRecordingPlanner.AppliedStabilization.NONE
     private var camera2Engine: Camera2VideoEngine? = null
     private var fmp4Engine: FragmentedMp4VideoEngine? = null
     private var usingFmp4Engine: Boolean = false
@@ -207,6 +214,7 @@ class VideoRecorderService :
         activeRecordingFinalizer = null
         activeCamera2SegmentFile = null
         activeEngine = VideoRecordingPlanner.EngineType.CAMERAX
+        activeStabilization = VideoRecordingPlanner.AppliedStabilization.NONE
         activeVideoSpecSummary = null
         lastFallbackNotice = null
         hasVerifiedActualSpec = false
@@ -561,13 +569,88 @@ class VideoRecorderService :
         }
         .build()
 
+    @OptIn(ExperimentalCamera2Interop::class)
     private fun buildVideoCapture(
         recorder: Recorder,
         fpsRange: VideoRecordingPlanner.FpsRange?,
+        appliedStabilization: VideoRecordingPlanner.AppliedStabilization,
+        supportsCameraXStabilization: Boolean,
+        supportsOis: Boolean,
+        explicitlyOff: Boolean,
     ) = VideoCapture.Builder(recorder)
         .apply {
             if (fpsRange != null) {
                 setTargetFrameRate(Range(fpsRange.lower, fpsRange.upper))
+            }
+            when (appliedStabilization) {
+                VideoRecordingPlanner.AppliedStabilization.EIS -> {
+                    if (supportsCameraXStabilization) {
+                        setVideoStabilizationEnabled(true)
+                    } else {
+                        Camera2Interop.Extender(this).apply {
+                            setCaptureRequestOption(
+                                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON,
+                            )
+                            if (supportsOis) {
+                                setCaptureRequestOption(
+                                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                VideoRecordingPlanner.AppliedStabilization.PREVIEW_EIS -> {
+                    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION
+                    } else {
+                        CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
+                    }
+                    Camera2Interop.Extender(this).apply {
+                        setCaptureRequestOption(
+                            CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                            mode,
+                        )
+                        if (supportsOis) {
+                            setCaptureRequestOption(
+                                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                                CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                            )
+                        }
+                    }
+                }
+
+                VideoRecordingPlanner.AppliedStabilization.OIS -> {
+                    Camera2Interop.Extender(this).apply {
+                        setCaptureRequestOption(
+                            CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                            CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF,
+                        )
+                        setCaptureRequestOption(
+                            CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                            CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON,
+                        )
+                    }
+                }
+
+                VideoRecordingPlanner.AppliedStabilization.NONE -> {
+                    if (explicitlyOff) {
+                        Camera2Interop.Extender(this).apply {
+                            setCaptureRequestOption(
+                                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF,
+                            )
+                            if (supportsOis) {
+                                setCaptureRequestOption(
+                                    CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                                    CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_OFF,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         .build()
@@ -586,6 +669,7 @@ class VideoRecorderService :
         )
 
         val videoSettings = settings.videoRecorderSettings
+        val stabilizationMode = videoSettings.stabilizationMode
         val plan = VideoRecordingPlanner.planRecordingConfig(
             requestedQualityKey = videoSettings.quality,
             requestedFps = videoSettings.targetFrameRate,
@@ -629,6 +713,7 @@ class VideoRecorderService :
                 fpsRange = plan.fpsMatch.selectedRange,
                 videoBitRate = plan.effectiveVideoBitRate ?: 16_000_000,
                 enableAudio = enableAudio,
+                stabilizationMode = stabilizationMode,
                 onPreempted = { reason -> onCameraPreempted(reason) },
                 onFatalError = { reason ->
                     Log.e(TAG, "fMP4 fatal error: $reason")
@@ -638,6 +723,7 @@ class VideoRecorderService :
             if (opened) {
                 fmp4Engine = fmp4
                 usingFmp4Engine = true
+                activeStabilization = fmp4.activeStabilization
                 activeCameraId = capability.cameraId
                 hasCameraBeenOpen = true
                 val specLabel = buildSpecLabel(
@@ -676,6 +762,7 @@ class VideoRecorderService :
                 enableAudio = enableAudio,
                 useHighSpeedSession = false,
                 targetFrameRate = plan.fpsMatch.effectiveUpperFps,
+                stabilizationMode = stabilizationMode,
                 onPreempted = { reason -> onCameraPreempted(reason) },
                 onFatalError = { reason ->
                     Log.e(TAG, "Camera2 fatal error: $reason")
@@ -685,6 +772,7 @@ class VideoRecorderService :
 
             if (opened) {
                 activeEngine = VideoRecordingPlanner.EngineType.CAMERA2_HIGH_SPEC
+                activeStabilization = engine.activeStabilization
                 camera2Engine = engine
                 activeCameraId = capability.cameraId
                 hasCameraBeenOpen = true
@@ -739,6 +827,17 @@ class VideoRecorderService :
         usingFmp4Engine = false
 
         var didBindFallbackRetry = false
+        val requestedStabilizationMode = settings.videoRecorderSettings.stabilizationMode
+        val explicitlyOff = requestedStabilizationMode == VideoRecorderSettings.StabilizationMode.OFF
+        val supportsCameraXStabilization = capability?.supportsCameraXStabilization == true
+        val supportsOis = capability?.supportsCamera2Ois == true
+        val primaryStabilization = VideoRecordingPlanner.resolveStabilization(
+            requestedMode = requestedStabilizationMode,
+            supportsVideoEis = supportsCameraXStabilization || capability?.supportsCamera2VideoEis == true,
+            supportsPreviewEis = capability?.supportsCamera2PreviewEis == true,
+            supportsOis = supportsOis,
+        )
+        var resolvedStabilization = primaryStabilization
 
         withContext(Dispatchers.Main) {
             cameraStateLiveData?.removeObserver(cameraStateObserver)
@@ -753,23 +852,32 @@ class VideoRecorderService :
             var boundCamera: Camera
             var boundVideoCapture: VideoCapture<Recorder>
 
+            val effectiveQualityKey = if (forceSafeFallback && plan.targetQualityKey == null) {
+                "HIGHEST"
+            } else {
+                plan.targetQualityKey
+            }
+            val effectiveFpsRange = if (forceSafeFallback) {
+                // Camera2 高规/高速通路失败后回退 CameraX 时不再强传高帧率，优先保住分辨率
+                null
+            } else {
+                plan.fpsMatch.selectedRange
+            }
+            val effectiveBitRate = if (forceSafeFallback) null else plan.effectiveVideoBitRate
+
             try {
-                val effectiveQualityKey = if (forceSafeFallback && plan.targetQualityKey == null) {
-                    "HIGHEST"
-                } else {
-                    plan.targetQualityKey
-                }
-                val effectiveFpsRange = if (forceSafeFallback) {
-                    // Camera2 高规/高速通路失败后回退 CameraX 时不再强传高帧率，优先保住分辨率
-                    null
-                } else {
-                    plan.fpsMatch.selectedRange
-                }
                 val recorder = buildRecorder(
                     qualityKey = effectiveQualityKey,
-                    effectiveBitRate = if (forceSafeFallback) null else plan.effectiveVideoBitRate,
+                    effectiveBitRate = effectiveBitRate,
                 )
-                val candidateCapture = buildVideoCapture(recorder, effectiveFpsRange)
+                val candidateCapture = buildVideoCapture(
+                    recorder = recorder,
+                    fpsRange = effectiveFpsRange,
+                    appliedStabilization = primaryStabilization,
+                    supportsCameraXStabilization = supportsCameraXStabilization,
+                    supportsOis = supportsOis,
+                    explicitlyOff = explicitlyOff,
+                )
                 boundCamera = provider.bindToLifecycle(
                     this@VideoRecorderService,
                     selectedCamera,
@@ -778,20 +886,94 @@ class VideoRecorderService :
                 boundVideoCapture = candidateCapture
             } catch (bindError: Exception) {
                 if (bindError is CancellationException) throw bindError
-                Log.w(TAG, "Primary CameraX bind failed (${bindError.message}), retrying safe fallback")
-                didBindFallbackRetry = true
-                val fallbackRecorder = buildRecorder(
-                    qualityKey = "HIGHEST",
-                    effectiveBitRate = null,
-                )
-                val fallbackCapture = buildVideoCapture(fallbackRecorder, fpsRange = null)
-                boundCamera = provider.bindToLifecycle(
-                    this@VideoRecorderService,
-                    selectedCamera,
-                    fallbackCapture,
-                )
-                boundVideoCapture = fallbackCapture
+                val isEisAttempt =
+                    primaryStabilization == VideoRecordingPlanner.AppliedStabilization.EIS ||
+                        primaryStabilization == VideoRecordingPlanner.AppliedStabilization.PREVIEW_EIS
+                if (isEisAttempt) {
+                    val downgradedStabilization = if (supportsOis) {
+                        VideoRecordingPlanner.AppliedStabilization.OIS
+                    } else {
+                        VideoRecordingPlanner.AppliedStabilization.NONE
+                    }
+                    Log.w(
+                        TAG,
+                        "Primary CameraX bind failed with stabilization=$primaryStabilization (${bindError.message}), retrying with $downgradedStabilization",
+                    )
+                    try {
+                        val recorder = buildRecorder(
+                            qualityKey = effectiveQualityKey,
+                            effectiveBitRate = effectiveBitRate,
+                        )
+                        val retryCapture = buildVideoCapture(
+                            recorder = recorder,
+                            fpsRange = effectiveFpsRange,
+                            appliedStabilization = downgradedStabilization,
+                            supportsCameraXStabilization = false,
+                            supportsOis = supportsOis,
+                            explicitlyOff = explicitlyOff,
+                        )
+                        boundCamera = provider.bindToLifecycle(
+                            this@VideoRecorderService,
+                            selectedCamera,
+                            retryCapture,
+                        )
+                        boundVideoCapture = retryCapture
+                        resolvedStabilization = downgradedStabilization
+                    } catch (retryError: Exception) {
+                        if (retryError is CancellationException) throw retryError
+                        Log.w(TAG, "CameraX bind retry after stabilization downgrade failed (${retryError.message}), retrying safe fallback")
+                        didBindFallbackRetry = true
+                        resolvedStabilization = VideoRecordingPlanner.AppliedStabilization.NONE
+                        val fallbackRecorder = buildRecorder(
+                            qualityKey = "HIGHEST",
+                            effectiveBitRate = null,
+                        )
+                        val fallbackCapture = buildVideoCapture(
+                            recorder = fallbackRecorder,
+                            fpsRange = null,
+                            appliedStabilization = VideoRecordingPlanner.AppliedStabilization.NONE,
+                            supportsCameraXStabilization = false,
+                            supportsOis = supportsOis,
+                            explicitlyOff = explicitlyOff,
+                        )
+                        boundCamera = provider.bindToLifecycle(
+                            this@VideoRecorderService,
+                            selectedCamera,
+                            fallbackCapture,
+                        )
+                        boundVideoCapture = fallbackCapture
+                    }
+                } else {
+                    Log.w(TAG, "Primary CameraX bind failed (${bindError.message}), retrying safe fallback")
+                    didBindFallbackRetry = true
+                    resolvedStabilization = VideoRecordingPlanner.AppliedStabilization.NONE
+                    val fallbackRecorder = buildRecorder(
+                        qualityKey = "HIGHEST",
+                        effectiveBitRate = null,
+                    )
+                    val fallbackCapture = buildVideoCapture(
+                        recorder = fallbackRecorder,
+                        fpsRange = null,
+                        appliedStabilization = VideoRecordingPlanner.AppliedStabilization.NONE,
+                        supportsCameraXStabilization = false,
+                        supportsOis = supportsOis,
+                        explicitlyOff = explicitlyOff,
+                    )
+                    boundCamera = provider.bindToLifecycle(
+                        this@VideoRecorderService,
+                        selectedCamera,
+                        fallbackCapture,
+                    )
+                    boundVideoCapture = fallbackCapture
+                }
             }
+
+            activeStabilization = resolvedStabilization
+            Log.i(
+                TAG,
+                "CameraX stabilization requested=$requestedStabilizationMode applied=$resolvedStabilization " +
+                    "(cameraX=$supportsCameraXStabilization, ois=$supportsOis)",
+            )
 
             videoCapture = boundVideoCapture
             camera = boundCamera
@@ -865,7 +1047,13 @@ class VideoRecorderService :
     }
 
     private fun buildSpecLabel(width: Int, height: Int, fps: Int): String {
-        return "${formatResolutionLabel(width, height)} ${fps}fps"
+        val stabSuffix = when (activeStabilization) {
+            VideoRecordingPlanner.AppliedStabilization.EIS,
+            VideoRecordingPlanner.AppliedStabilization.PREVIEW_EIS -> " · EIS"
+            VideoRecordingPlanner.AppliedStabilization.OIS -> " · OIS"
+            VideoRecordingPlanner.AppliedStabilization.NONE -> ""
+        }
+        return "${formatResolutionLabel(width, height)} ${fps}fps$stabSuffix"
     }
 
     private fun buildFallbackNoticeText(actualSpecLabel: String): String {
@@ -901,10 +1089,11 @@ class VideoRecorderService :
 
         val actualFps = actual.fps ?: 30
         val specLabel = buildSpecLabel(actual.width, actual.height, actualFps)
-        val summary = if (activeEngine == VideoRecordingPlanner.EngineType.CAMERA2_HIGH_SPEC) {
-            getString(R.string.ui_videoRecorder_spec_active_camera2, specLabel)
-        } else {
-            getString(R.string.ui_videoRecorder_spec_active_camerax, specLabel)
+        val summary = when {
+            usingFmp4Engine -> getString(R.string.ui_videoRecorder_spec_active_fmp4, specLabel)
+            activeEngine == VideoRecordingPlanner.EngineType.CAMERA2_HIGH_SPEC ->
+                getString(R.string.ui_videoRecorder_spec_active_camera2, specLabel)
+            else -> getString(R.string.ui_videoRecorder_spec_active_camerax, specLabel)
         }
 
         val videoSettings = settings.videoRecorderSettings

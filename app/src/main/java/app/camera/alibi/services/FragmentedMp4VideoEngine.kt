@@ -32,6 +32,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.container.Mp4OrientationData
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.FragmentedMp4Muxer
+import app.camera.alibi.db.VideoRecorderSettings
 import app.camera.alibi.helpers.VideoRecordingPlanner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -82,6 +83,10 @@ class FragmentedMp4VideoEngine(
     private var enableAudio: Boolean = true
     private var sensorOrientation: Int = 90
     private var hasFlashUnit: Boolean = false
+    private var supportsOpticalStabilization: Boolean = false
+    var activeStabilization: VideoRecordingPlanner.AppliedStabilization =
+        VideoRecordingPlanner.AppliedStabilization.NONE
+        private set
     private var isClosing: Boolean = false
 
     @Volatile
@@ -122,6 +127,7 @@ class FragmentedMp4VideoEngine(
         fpsRange: VideoRecordingPlanner.FpsRange?,
         videoBitRate: Int,
         enableAudio: Boolean,
+        stabilizationMode: VideoRecorderSettings.StabilizationMode = VideoRecorderSettings.StabilizationMode.AUTO,
         onPreempted: (String) -> Unit,
         onFatalError: (String) -> Unit,
     ): Boolean {
@@ -145,6 +151,28 @@ class FragmentedMp4VideoEngine(
 
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
         hasFlashUnit = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+
+        val videoStabModes = characteristics
+            .get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
+            ?: IntArray(0)
+        val opticalStabModes = characteristics
+            .get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
+            ?: IntArray(0)
+        val supportsVideoEis = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON in videoStabModes
+        val supportsPreviewEis = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION in videoStabModes
+        supportsOpticalStabilization = CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON in opticalStabModes
+        activeStabilization = VideoRecordingPlanner.resolveStabilization(
+            requestedMode = stabilizationMode,
+            supportsVideoEis = supportsVideoEis,
+            supportsPreviewEis = supportsPreviewEis,
+            supportsOis = supportsOpticalStabilization,
+        )
+        Log.i(
+            TAG,
+            "fMP4 $cameraId stabilization requested=$stabilizationMode applied=$activeStabilization " +
+                "(videoEis=$supportsVideoEis, previewEis=$supportsPreviewEis, ois=$supportsOpticalStabilization)",
+        )
 
         val thread = HandlerThread("AlibiFmp4Engine").apply { start() }
         val handler = Handler(thread.looper)
@@ -352,6 +380,7 @@ class FragmentedMp4VideoEngine(
                 fpsRange?.let { range ->
                     set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(range.lower, range.upper))
                 }
+                applyCamera2Stabilization(this, activeStabilization, supportsOpticalStabilization)
                 if (torchRequested && hasFlashUnit) {
                     set(CaptureRequest.FLASH_MODE, CameraMetadata.FLASH_MODE_TORCH)
                 }

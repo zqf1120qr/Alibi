@@ -3,6 +3,7 @@ package app.camera.alibi.helpers
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraMetadata
 import android.media.CamcorderProfile
 import android.media.MediaRecorder
 import android.os.Build
@@ -43,7 +44,16 @@ object CameraCapabilitiesProbe {
         val camera2HighSpeedMap: Map<VideoResolution, List<FpsRange>>,
         val encoderProfile4kMaxFps: Int?,
         val hasCameraXProbe: Boolean,
+        val supportsCameraXStabilization: Boolean = false,
+        val supportsCamera2VideoEis: Boolean = false,
+        val supportsCamera2PreviewEis: Boolean = false,
+        val supportsCamera2Ois: Boolean = false,
     ) {
+        val supportsAnyEis: Boolean
+            get() = supportsCameraXStabilization || supportsCamera2VideoEis || supportsCamera2PreviewEis
+
+        val supportsAnyStabilization: Boolean
+            get() = supportsAnyEis || supportsCamera2Ois
         val supportsCameraX4k: Boolean
             get() = "UHD" in cameraXQualityKeys
 
@@ -174,6 +184,7 @@ object CameraCapabilitiesProbe {
         val qualities: List<Quality>,
         val qualityMaxFpsMap: Map<String, Int>,
         val fpsRanges: List<FpsRange>,
+        val supportsStabilization: Boolean,
     )
 
     @OptIn(ExperimentalCamera2Interop::class)
@@ -190,6 +201,7 @@ object CameraCapabilitiesProbe {
                     val cam2Id = Camera2CameraInfo.from(camInfo).cameraId
                     val videoCaps = Recorder.getVideoCapabilities(camInfo)
                     val qualities = videoCaps.getSupportedQualities(DynamicRange.SDR)
+                    val supportsStabilization = runCatching { videoCaps.isStabilizationSupported }.getOrDefault(false)
                     val qualityFpsMap = mutableMapOf<String, Int>()
                     for (quality in qualities) {
                         val key = qualityToKey(quality) ?: continue
@@ -203,7 +215,7 @@ object CameraCapabilitiesProbe {
                     val fpsRanges = camInfo.supportedFrameRateRanges
                         .map { FpsRange(it.lower, it.upper) }
                         .sorted()
-                    cxMap[cam2Id] = CameraXProbeData(qualities, qualityFpsMap, fpsRanges)
+                    cxMap[cam2Id] = CameraXProbeData(qualities, qualityFpsMap, fpsRanges, supportsStabilization)
                 }
             }
         }
@@ -218,6 +230,7 @@ object CameraCapabilitiesProbe {
                     cameraXQualityMaxFpsMap = cxEntry?.qualityMaxFpsMap ?: emptyMap(),
                     cameraXFpsRanges = cxEntry?.fpsRanges ?: emptyList(),
                     hasCameraXProbe = cxEntry != null,
+                    supportsCameraXStabilization = cxEntry?.supportsStabilization ?: false,
                 )
             }
         }.getOrElse { error ->
@@ -240,6 +253,7 @@ object CameraCapabilitiesProbe {
         var cxQualityMaxFpsMap: Map<String, Int> = emptyMap()
         var cxFpsRanges: List<FpsRange> = emptyList()
         var hasCameraXProbe = false
+        var supportsCameraXStabilization = false
 
         if (cameraProvider != null) {
             runCatching {
@@ -248,6 +262,7 @@ object CameraCapabilitiesProbe {
                     targetCameraId = Camera2CameraInfo.from(matched).cameraId
                     val videoCaps = Recorder.getVideoCapabilities(matched)
                     cxQualities = videoCaps.getSupportedQualities(DynamicRange.SDR)
+                    supportsCameraXStabilization = runCatching { videoCaps.isStabilizationSupported }.getOrDefault(false)
                     val qFps = mutableMapOf<String, Int>()
                     for (quality in cxQualities) {
                         val key = qualityToKey(quality) ?: continue
@@ -286,6 +301,7 @@ object CameraCapabilitiesProbe {
             cameraXQualityMaxFpsMap = cxQualityMaxFpsMap,
             cameraXFpsRanges = cxFpsRanges,
             hasCameraXProbe = hasCameraXProbe,
+            supportsCameraXStabilization = supportsCameraXStabilization,
         )
     }
 
@@ -324,6 +340,7 @@ object CameraCapabilitiesProbe {
         cameraXQualityMaxFpsMap: Map<String, Int>,
         cameraXFpsRanges: List<FpsRange>,
         hasCameraXProbe: Boolean,
+        supportsCameraXStabilization: Boolean = false,
     ): CameraCapabilityInfo? {
         return runCatching {
             val characteristics = manager.getCameraCharacteristics(cameraId)
@@ -368,6 +385,17 @@ object CameraCapabilitiesProbe {
                 }
             }
 
+            val videoStabModes = characteristics
+                .get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES)
+                ?: IntArray(0)
+            val opticalStabModes = characteristics
+                .get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)
+                ?: IntArray(0)
+            val supportsVideoEis = CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON in videoStabModes
+            val supportsPreviewEis = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION in videoStabModes
+            val supportsOis = CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON in opticalStabModes
+
             CameraCapabilityInfo(
                 cameraId = cameraId,
                 lens = lens,
@@ -381,6 +409,10 @@ object CameraCapabilitiesProbe {
                 camera2HighSpeedMap = highSpeedMap,
                 encoderProfile4kMaxFps = probeEncoderProfile4kMaxFps(cameraId),
                 hasCameraXProbe = hasCameraXProbe,
+                supportsCameraXStabilization = supportsCameraXStabilization,
+                supportsCamera2VideoEis = supportsVideoEis,
+                supportsCamera2PreviewEis = supportsPreviewEis,
+                supportsCamera2Ois = supportsOis,
             )
         }.getOrNull()
     }

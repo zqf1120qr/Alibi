@@ -539,7 +539,15 @@ data class VideoRecorderSettings(
     val targetFrameRate: Int? = null,
     // Phase 4: 防强杀 Fragmented MP4 模式（每 1.5s 写入 fragment 索引）
     val enableCrashSafeFmp4: Boolean = false,
+    val stabilizationMode: StabilizationMode = StabilizationMode.AUTO,
 ) {
+    @Serializable
+    enum class StabilizationMode {
+        AUTO,     // 默认：优先电子防抖 EIS（由 HAL 自动协同 OIS），不支持时回退至光学防抖 OIS
+        OPTICAL,  // 仅光学防抖 OIS（无画面裁切、弱光更纯净；不支持时关闭）
+        OFF,      // 关闭防抖（原始视野、最低功耗）
+    }
+
     fun setTargetedVideoBitRate(bitRate: Int?): VideoRecorderSettings {
         return copy(targetedVideoBitRate = bitRate)
     }
@@ -556,6 +564,10 @@ data class VideoRecorderSettings(
 
     fun setEnableCrashSafeFmp4(enabled: Boolean): VideoRecorderSettings {
         return copy(enableCrashSafeFmp4 = enabled)
+    }
+
+    fun setStabilizationMode(mode: StabilizationMode): VideoRecorderSettings {
+        return copy(stabilizationMode = mode)
     }
 
     fun getQuality(): Quality? =

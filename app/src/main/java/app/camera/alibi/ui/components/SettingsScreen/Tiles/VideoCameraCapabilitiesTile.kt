@@ -116,6 +116,12 @@ fun VideoCameraCapabilitiesTile(
                                 "${res.formatLabel()}@${ranges.maxOf { it.upper }}fps"
                             }
                             .ifEmpty { noneLabel }
+                        val stabText = buildList {
+                            if (cap.supportsCameraXStabilization) add("CameraX EIS")
+                            if (cap.supportsCamera2VideoEis) add("EIS")
+                            if (cap.supportsCamera2PreviewEis) add("Preview EIS")
+                            if (cap.supportsCamera2Ois) add("OIS")
+                        }.joinToString(", ").ifEmpty { noneLabel }
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
@@ -145,6 +151,14 @@ fun VideoCameraCapabilitiesTile(
                                 text = stringResource(
                                     R.string.ui_settings_videoCapabilities_highSpeedLine,
                                     highSpeedText,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.ui_settings_videoCapabilities_stabilizationLine,
+                                    stabText,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
