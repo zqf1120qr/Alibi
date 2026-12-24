@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,8 @@ import app.camera.alibi.dataStore
 import app.camera.alibi.helpers.SegmentExportFilter
 import app.camera.alibi.ui.components.RecorderScreen.atoms.BlackoutPrivacyOverlay
 import app.camera.alibi.ui.components.RecorderScreen.atoms.DailyQuoteCanvas
+import app.camera.alibi.ui.components.RecorderScreen.atoms.LiveBufferPreviewDialog
+import app.camera.alibi.ui.components.RecorderScreen.atoms.PreviewSegment
 import app.camera.alibi.ui.components.RecorderScreen.atoms.SaveCurrentNowModal
 import app.camera.alibi.ui.components.RecorderScreen.molecules.MicrophoneStatus
 import app.camera.alibi.ui.components.RecorderScreen.molecules.RecordingControl
@@ -27,6 +30,7 @@ import app.camera.alibi.ui.models.AudioRecorderModel
 import app.camera.alibi.ui.utils.KeepScreenOn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -83,6 +87,87 @@ fun _PrimitiveControls(
 
     var showConfirmSaveNow by remember { mutableStateOf(false) }
     var trimSegments by remember { mutableStateOf<List<SegmentExportFilter.SegmentEntry>>(emptyList()) }
+    var showLivePreview by remember { mutableStateOf(false) }
+    var previewSegments by remember { mutableStateOf<List<PreviewSegment>>(emptyList()) }
+    var isRefreshingPreview by remember { mutableStateOf(false) }
+    var previewLocked by remember { mutableStateOf(false) }
+
+    fun releasePreviewLock() {
+        if (previewLocked) {
+            previewLocked = false
+            runCatching { audioRecorder.recorderService?.unlockFiles(cleanupFiles = false) }
+        }
+    }
+
+    suspend fun loadPreviewSegments(forceSealActive: Boolean) {
+        isRefreshingPreview = true
+        try {
+            val loaded = withContext(Dispatchers.IO) {
+                val service = audioRecorder.recorderService
+                val folder = audioRecorder.batchesFolder ?: return@withContext emptyList()
+                if (forceSealActive && service != null && !audioRecorder.isPaused) {
+                    runCatching { service.startNewCycle() }
+                    delay(150L)
+                }
+                if (!previewLocked && service != null) {
+                    service.lockFiles()
+                    previewLocked = true
+                }
+                val fallbackMs = audioRecorder.settings?.intervalDuration ?: 60_000L
+                val activeIdx = service?.getActiveSegmentIndex() ?: Long.MAX_VALUE
+                var entries = folder.getLocalBatchEntries().filter { (idx, _) ->
+                    audioRecorder.isPaused || idx < activeIdx
+                }
+                if (entries.isEmpty() && !forceSealActive && service != null && !audioRecorder.isPaused) {
+                    runCatching { service.startNewCycle() }
+                    delay(150L)
+                    val nextActiveIdx = service.getActiveSegmentIndex()
+                    entries = folder.getLocalBatchEntries().filter { (idx, _) -> idx < nextActiveIdx }
+                }
+                entries.map { (idx, file) ->
+                    PreviewSegment(
+                        index = idx,
+                        file = file,
+                        durationMs = folder.measureFileDurationMs(file) ?: fallbackMs,
+                    )
+                }
+            }
+            previewSegments = loaded
+        } finally {
+            isRefreshingPreview = false
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            releasePreviewLock()
+        }
+    }
+
+    LaunchedEffect(showLivePreview) {
+        if (showLivePreview) {
+            loadPreviewSegments(forceSealActive = false)
+        } else {
+            releasePreviewLock()
+            previewSegments = emptyList()
+        }
+    }
+
+    if (showLivePreview) {
+        LiveBufferPreviewDialog(
+            isVideo = false,
+            segments = previewSegments,
+            isRefreshing = isRefreshingPreview,
+            onRefreshLatest = {
+                scope.launch {
+                    loadPreviewSegments(forceSealActive = true)
+                }
+            },
+            onDismiss = {
+                showLivePreview = false
+            },
+        )
+    }
 
     LaunchedEffect(showConfirmSaveNow) {
         if (showConfirmSaveNow) {
@@ -135,6 +220,7 @@ fun _PrimitiveControls(
         bookmarkCount = audioRecorder.bookmarkCount,
         onAddBookmark = { audioRecorder.addBookmark() },
         onEnterBlackout = onEnterBlackout,
+        onOpenPreview = { showLivePreview = true },
         onDelete = {
             audioRecorder.viewModelScope.launch {
                 withContext(NonCancellable) {

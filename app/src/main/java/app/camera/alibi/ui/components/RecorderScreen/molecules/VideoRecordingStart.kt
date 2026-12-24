@@ -4,7 +4,7 @@ import android.Manifest
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +62,7 @@ fun VideoRecordingStart(
         BigButton(
             label = stringResource(R.string.ui_videoRecorder_action_start_label),
             description = null,
-            icon = Icons.Default.BookmarkBorder,
+            icon = Icons.Default.Videocam,
             onLongClick = {
                 if (appSettings.requiresExternalStoragePermission(context)) {
                     triggerExternalStorage()

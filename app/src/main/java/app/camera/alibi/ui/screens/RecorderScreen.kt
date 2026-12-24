@@ -14,11 +14,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -26,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.camera.alibi.R
 import app.camera.alibi.dataStore
 import app.camera.alibi.db.AppSettings
@@ -138,15 +143,34 @@ fun RecorderScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                snackbar = {
-                    Snackbar(
-                        snackbarData = it,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        actionColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        actionContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        dismissActionContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                modifier = Modifier.padding(bottom = 84.dp),
+                snackbar = { data ->
+                    key(data) {
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { value ->
+                                if (value != SwipeToDismissBoxValue.Settled) {
+                                    data.dismiss()
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        )
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            backgroundContent = {},
+                            content = {
+                                Snackbar(
+                                    snackbarData = data,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    actionColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    actionContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    dismissActionContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            },
+                        )
+                    }
                 }
             )
         },

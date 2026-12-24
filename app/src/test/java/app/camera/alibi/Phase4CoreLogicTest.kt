@@ -7,6 +7,7 @@ import app.camera.alibi.helpers.MediaConverter
 import app.camera.alibi.helpers.SegmentExportFilter
 import app.camera.alibi.services.FragmentedMp4VideoEngine
 import app.camera.alibi.services.ZeroGapAudioEngine
+import app.camera.alibi.ui.components.RecorderScreen.atoms.BufferTimelineHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -154,5 +155,23 @@ class Phase4CoreLogicTest {
             standardMp4.delete()
             fragmentedMp4.delete()
         }
+    }
+
+    @Test
+    fun bufferTimelineHelper_mapsGlobalSeekAcrossSegments() {
+        val durations = listOf(10_000L, 20_000L, 15_000L)
+        assertEquals(45_000L, BufferTimelineHelper.computeTotalDurationMs(durations))
+        assertEquals(0L, BufferTimelineHelper.resolveGlobalPositionMs(durations, 0, 0L))
+        assertEquals(15_000L, BufferTimelineHelper.resolveGlobalPositionMs(durations, 1, 5_000L))
+        assertEquals(40_000L, BufferTimelineHelper.resolveGlobalPositionMs(durations, 2, 10_000L))
+
+        assertEquals(0 to 5_000L, BufferTimelineHelper.resolveSeekTarget(durations, 5_000L))
+        assertEquals(1 to 0L, BufferTimelineHelper.resolveSeekTarget(durations, 10_000L))
+        assertEquals(1 to 15_000L, BufferTimelineHelper.resolveSeekTarget(durations, 25_000L))
+        assertEquals(2 to 5_000L, BufferTimelineHelper.resolveSeekTarget(durations, 35_000L))
+        assertEquals(2 to 15_000L, BufferTimelineHelper.resolveSeekTarget(durations, 99_000L))
+
+        assertEquals(35_000L, BufferTimelineHelper.computeDefaultStartPositionMs(45_000L))
+        assertEquals(0L, BufferTimelineHelper.computeDefaultStartPositionMs(6_000L))
     }
 }

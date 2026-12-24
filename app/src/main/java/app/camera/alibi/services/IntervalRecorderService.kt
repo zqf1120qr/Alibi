@@ -36,6 +36,8 @@ abstract class IntervalRecorderService<I, B : BatchesFolder> :
     protected var counter = 0L
         private set
 
+    fun getActiveSegmentIndex(): Long = counter
+
     // Tracks the index of the currently locked file
     @Volatile
     private var lockedIndex: Long? = null

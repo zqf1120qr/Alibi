@@ -3,7 +3,6 @@ package app.camera.alibi.ui.components.RecorderScreen.molecules
 import android.Manifest
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,7 +60,7 @@ fun AudioRecordingStart(
         ) { triggerRecordAudio ->
             BigButton(
                 label = stringResource(R.string.ui_audioRecorder_action_start_label),
-                icon = Icons.Default.Description,
+                icon = Icons.Default.Mic,
                 onClick = triggerRecordAudio,
                 isBig = useLargeButtons,
                 modifier = modifier,

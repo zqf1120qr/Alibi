@@ -334,6 +334,12 @@
     <string name="ui_recorder_action_bookmark">Mark</string>
     <string name="ui_recorder_action_bookmark_count">Marked (%1$d)</string>
     <string name="ui_recorder_action_blackout">Dim screen</string>
+    <string name="ui_recorder_action_preview">Review</string>
+    <string name="ui_recorder_preview_title">Review</string>
+    <string name="ui_recorder_preview_refresh">Sync latest</string>
+    <string name="ui_recorder_preview_empty">No content available yet</string>
+    <string name="ui_recorder_preview_muted_hint">Muted to avoid echo</string>
+    <string name="ui_recorder_preview_segments_info">%1$d clip(s) · running</string>
     <string name="ui_recorder_blackout_exitHint">Double-tap or long-press to restore</string>
     <string name="ui_export_trim_title">Export range</string>
     <string name="ui_export_trim_all">All</string>

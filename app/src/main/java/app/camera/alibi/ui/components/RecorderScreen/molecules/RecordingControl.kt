@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -67,6 +68,7 @@ fun RecordingControl(
     bookmarkCount: Int = 0,
     onAddBookmark: (() -> Unit)? = null,
     onEnterBlackout: (() -> Unit)? = null,
+    onOpenPreview: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val animateIn = rememberInitialRecordingAnimation(recordingTime)
@@ -97,6 +99,7 @@ fun RecordingControl(
     }
 
     val deleteLabel = stringResource(R.string.ui_recorder_action_delete_label)
+    val previewLabel = stringResource(R.string.ui_recorder_action_preview)
     val bookmarkLabel = if (bookmarkCount > 0) {
         stringResource(R.string.ui_recorder_action_bookmark_count, bookmarkCount)
     } else {
@@ -139,6 +142,24 @@ fun RecordingControl(
                     modifier = Modifier.size(20.dp),
                     tint = iconColor,
                 )
+            }
+
+            if (onOpenPreview != null) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = previewLabel }
+                        .clickable(enabled = controlsReady, onClick = onOpenPreview),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Replay,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = iconColor,
+                    )
+                }
             }
 
             if (onAddBookmark != null) {

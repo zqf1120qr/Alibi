@@ -320,6 +320,12 @@
     <string name="ui_recorder_action_bookmark">标记</string>
     <string name="ui_recorder_action_bookmark_count">已标记 (%1$d)</string>
     <string name="ui_recorder_action_blackout">息屏</string>
+    <string name="ui_recorder_action_preview">回看</string>
+    <string name="ui_recorder_preview_title">内容回看</string>
+    <string name="ui_recorder_preview_refresh">同步最新</string>
+    <string name="ui_recorder_preview_empty">暂无可回看内容</string>
+    <string name="ui_recorder_preview_muted_hint">已静音（防回声）</string>
+    <string name="ui_recorder_preview_segments_info">共 %1$d 段 · 后台运行中</string>
     <string name="ui_recorder_blackout_exitHint">双击或长按恢复显示</string>
     <string name="ui_export_trim_title">导出范围</string>
     <string name="ui_export_trim_all">全部</string>

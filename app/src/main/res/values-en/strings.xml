@@ -219,4 +219,10 @@
     <string name="ui_settings_option_filenameFormat_success">The new format will be used for future recordings</string>
     <string name="ui_settings_option_filenameFormat_action_now_label">Save time</string>
     <string name="ui_settings_option_filenameFormat_action_now_explanation">Use the time you saved the recording</string>
+    <string name="ui_recorder_action_preview">Review</string>
+    <string name="ui_recorder_preview_title">Review</string>
+    <string name="ui_recorder_preview_refresh">Sync latest</string>
+    <string name="ui_recorder_preview_empty">No content available yet</string>
+    <string name="ui_recorder_preview_muted_hint">Muted to avoid echo</string>
+    <string name="ui_recorder_preview_segments_info">%1$d clip(s) · running</string>
 </resources>
