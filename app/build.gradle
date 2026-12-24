@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace 'app.myzel394.alibi'
+    namespace 'app.camera.alibi'
     compileSdk 36
 
     def keystoreProperties = new Properties()
@@ -36,7 +36,7 @@ android {
 
     defaultConfig {
         multiDexEnabled true
-        applicationId "app.myzel394.alibi"
+        applicationId "app.camera.alibi"
         minSdk 24
         targetSdk 35
         versionCode 16

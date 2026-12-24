@@ -7,9 +7,9 @@
         android:shortcutShortLabel="@string/shortcut_quick_audio_short"
         android:shortcutLongLabel="@string/shortcut_quick_audio_long">
         <intent
-            android:action="app.myzel394.alibi.action.QUICK_AUDIO"
-            android:targetPackage="app.myzel394.alibi"
-            android:targetClass="app.myzel394.alibi.MainActivity" />
+            android:action="app.camera.alibi.action.QUICK_AUDIO"
+            android:targetPackage="app.camera.alibi"
+            android:targetClass="app.camera.alibi.MainActivity" />
     </shortcut>
 
     <shortcut
@@ -19,9 +19,9 @@
         android:shortcutShortLabel="@string/shortcut_quick_video_short"
         android:shortcutLongLabel="@string/shortcut_quick_video_long">
         <intent
-            android:action="app.myzel394.alibi.action.QUICK_VIDEO"
-            android:targetPackage="app.myzel394.alibi"
-            android:targetClass="app.myzel394.alibi.MainActivity" />
+            android:action="app.camera.alibi.action.QUICK_VIDEO"
+            android:targetPackage="app.camera.alibi"
+            android:targetClass="app.camera.alibi.MainActivity" />
     </shortcut>
 
     <shortcut
@@ -31,9 +31,9 @@
         android:shortcutShortLabel="@string/shortcut_quick_save_short"
         android:shortcutLongLabel="@string/shortcut_quick_save_long">
         <intent
-            android:action="app.myzel394.alibi.action.QUICK_SAVE"
-            android:targetPackage="app.myzel394.alibi"
-            android:targetClass="app.myzel394.alibi.MainActivity" />
+            android:action="app.camera.alibi.action.QUICK_SAVE"
+            android:targetPackage="app.camera.alibi"
+            android:targetClass="app.camera.alibi.MainActivity" />
     </shortcut>
 
     <shortcut
@@ -43,8 +43,8 @@
         android:shortcutShortLabel="@string/shortcut_history_short"
         android:shortcutLongLabel="@string/shortcut_history_long">
         <intent
-            android:action="app.myzel394.alibi.action.OPEN_HISTORY"
-            android:targetPackage="app.myzel394.alibi"
-            android:targetClass="app.myzel394.alibi.MainActivity" />
+            android:action="app.camera.alibi.action.OPEN_HISTORY"
+            android:targetPackage="app.camera.alibi"
+            android:targetClass="app.camera.alibi.MainActivity" />
     </shortcut>
 </shortcuts>

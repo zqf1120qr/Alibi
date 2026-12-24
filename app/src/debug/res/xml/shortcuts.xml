@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_audio"
+        android:enabled="true"
+        android:icon="@drawable/ic_play"
+        android:shortcutShortLabel="@string/shortcut_quick_audio_short"
+        android:shortcutLongLabel="@string/shortcut_quick_audio_long">
+        <intent
+            android:action="app.camera.alibi.action.QUICK_AUDIO"
+            android:targetPackage="app.camera.alibi.debug"
+            android:targetClass="app.camera.alibi.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="quick_video"
+        android:enabled="true"
+        android:icon="@drawable/ic_play"
+        android:shortcutShortLabel="@string/shortcut_quick_video_short"
+        android:shortcutLongLabel="@string/shortcut_quick_video_long">
+        <intent
+            android:action="app.camera.alibi.action.QUICK_VIDEO"
+            android:targetPackage="app.camera.alibi.debug"
+            android:targetClass="app.camera.alibi.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="quick_save"
+        android:enabled="true"
+        android:icon="@drawable/ic_download"
+        android:shortcutShortLabel="@string/shortcut_quick_save_short"
+        android:shortcutLongLabel="@string/shortcut_quick_save_long">
+        <intent
+            android:action="app.camera.alibi.action.QUICK_SAVE"
+            android:targetPackage="app.camera.alibi.debug"
+            android:targetClass="app.camera.alibi.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="open_history"
+        android:enabled="true"
+        android:icon="@drawable/ic_note"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="app.camera.alibi.action.OPEN_HISTORY"
+            android:targetPackage="app.camera.alibi.debug"
+            android:targetClass="app.camera.alibi.MainActivity" />
+    </shortcut>
+</shortcuts>

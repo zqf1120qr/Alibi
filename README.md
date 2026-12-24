@@ -88,4 +88,4 @@
 ## 开源协议与致谢
 
 - 本项目遵循 **GPLv3** 开源协议，详见 [LICENSE](LICENSE)。
-- 感谢原作者 [Myzel394](https://github.com/Myzel394) 及其开源项目 [Myzel394/Alibi](https://github.com/Myzel394/Alibi)。原项目保留的捐赠与联系方式常量仍保留于源码 `app/src/main/java/app/myzel394/alibi/ui/Constants.kt` 中。
+- 感谢原作者 [Myzel394](https://github.com/Myzel394) 及其开源项目 [Myzel394/Alibi](https://github.com/Myzel394/Alibi)。原项目保留的捐赠与联系方式常量仍保留于源码 `app/src/main/java/app/camera/alibi/ui/Constants.kt` 中。

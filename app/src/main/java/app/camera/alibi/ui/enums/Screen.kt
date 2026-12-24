@@ -1,0 +1,19 @@
+package app.camera.alibi.ui.enums
+
+sealed class Screen(val route: String) {
+    data object AudioRecorder : Screen("audio-recorder")
+    data object Settings : Screen("settings")
+    data object Welcome : Screen("welcome")
+    data object CustomRecordingNotifications : Screen("custom-recording-notifications")
+    data object About : Screen("about")
+    data object History : Screen("history")
+
+    fun withArgs(vararg args: String): String {
+        return buildString {
+            append(route)
+            args.forEach { arg ->
+                append("/$arg")
+            }
+        }
+    }
+}

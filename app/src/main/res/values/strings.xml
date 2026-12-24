@@ -22,18 +22,18 @@
     <string name="ui_permissions_request">Please grant the permission to continue</string>
     <string name="ui_permissions_permanentlyDenied_message">You will be redirected to the app settings to grant the permission there.</string>
 
-    <string name="ui_audioRecorder_action_start_label">Start Audio Recording</string>
-    <string name="ui_audioRecorder_state_recording_title">Recording Audio</string>
+    <string name="ui_audioRecorder_action_start_label">Notes</string>
+    <string name="ui_audioRecorder_state_recording_title">Active</string>
 
-    <string name="ui_recorder_action_saveOldRecording_label">Save Recording from <xliff:g name="date">%s</xliff:g></string>
+    <string name="ui_recorder_action_saveOldRecording_label">Export cache · <xliff:g name="date">%s</xliff:g></string>
     <string name="ui_recorder_action_delete_label">Delete</string>
-    <string name="ui_recorder_action_delete_confirm_title">Delete Recording?</string>
-    <string name="ui_recorder_action_delete_confirm_message">Are you sure you want to delete this recording?</string>
+    <string name="ui_recorder_action_delete_confirm_title">Discard current data?</string>
+    <string name="ui_recorder_action_delete_confirm_message">Are you sure you want to discard the current cache?</string>
     <string name="ui_recorder_action_pause_label">Pause</string>
     <string name="ui_recorder_action_resume_label">Resume</string>
     <string name="ui_recorder_action_save_label">Save</string>
 
-    <string name="ui_recorder_action_save_success">Recording has been saved successfully!</string>
+    <string name="ui_recorder_action_save_success">Saved</string>
     <string name="ui_recorder_action_save_openFolder">Open</string>
 
     <string name="ui_recorder_action_start_description_1">Alibi will continue recording in the background and store the last\u0020</string>
@@ -41,7 +41,7 @@
     <string name="ui_recorder_action_start_description_3">\u0020at your request</string>
 
     <string name="ui_recorder_action_save_processing_dialog_title">Processing</string>
-    <string name="ui_recorder_action_save_processing_dialog_description">Processing your recording, do not close Alibi! You will automatically be prompted to save the file once it\'s ready. This process may take a few minutes if your time frame is big. Once this is finished and you are asked to save the file, please do so and then wait until you see Alibi\'s main screen again.</string>
+    <string name="ui_recorder_action_save_processing_dialog_description">Preparing file, please wait…</string>
 
     <string name="ui_recorder_state_recording_description">Alibi keeps recording in the background</string>
 
@@ -81,17 +81,17 @@
     <string name="ui_settings_value_auto_label">Auto</string>
     <string name="ui_recorder_state_paused_title">Recording paused</string>
     <string name="ui_recorder_state_paused_description">Alibi is paused</string>
-    <string name="ui_recorder_error_recording_title">An error occurred</string>
-    <string name="ui_recorder_error_recording_description">Alibi encountered an error during recording. Try using different settings or restart the app.</string>
-    <string name="ui_recorder_error_save_title">Failed to save recording</string>
-    <string name="ui_recorder_error_save_description">Alibi encountered an error while exporting your recording. Temporary recording segments have been preserved so you can try again.</string>
+    <string name="ui_recorder_error_recording_title">Task interrupted</string>
+    <string name="ui_recorder_error_recording_description">An error occurred. Please check settings or try again.</string>
+    <string name="ui_recorder_error_save_title">Save failed</string>
+    <string name="ui_recorder_error_save_description">Failed to process file. Temporary data has been preserved so you can retry.</string>
     <string name="ui_videoRecorder_state_cameraPreempted_title">Camera occupied by another app</string>
     <string name="ui_videoRecorder_state_cameraPreempted_description">Video recording is waiting for the camera to become available again</string>
     <string name="ui_videoRecorder_state_cameraReconnected_title">Camera reconnected</string>
     <string name="ui_videoRecorder_state_cameraReconnected_description">Video recording has automatically resumed</string>
     <string name="ui_settings_language_title">Language</string>
     <string name="ui_settings_language_update_label">Change</string>
-    <string name="ui_audioRecorder_info_microphone_deviceMicrophone">Device Microphone</string>
+    <string name="ui_audioRecorder_info_microphone_deviceMicrophone">Default input</string>
     <string name="ui_audioRecorder_info_microphone_changeExplanation">The selected microphone will be activated immediately</string>
     <string name="ui_audioRecorder_error_microphoneDisconnected_title">Microphone disconnected</string>
     <string name="ui_audioRecorder_error_microphoneDisconnected_message"><xliff:g name="name">%1$s</xliff:g> disconnected. Alibi will use the default microphone instead. We will automatically switch back to <xliff:g name="nam">%2$s</xliff:g> once it reconnects.</string>
@@ -154,24 +154,24 @@
     <string name="ui_settings_value_videoQuality_values_hd">720p (HD)</string>
     <string name="ui_settings_value_videoQuality_values_sd">480p (SD)</string>
     <string name="ui_settings_value_videoQuality_values_lowest">Lowest</string>
-    <string name="ui_videoRecorder_action_start_label">Start Video Recording</string>
-    <string name="ui_videoRecorder_action_start_settings_enableAudio_label">Record with Audio</string>
-    <string name="ui_videoRecorder_action_start_settings_cameraLens_back_label">Back facing</string>
-    <string name="ui_videoRecorder_action_start_settings_cameraLens_front_label">Front facing</string>
-    <string name="ui_videoRecorder_action_start_settings_cameraLens_external_label">External Camera</string>
-    <string name="ui_videoRecorder_action_start_settings_cameraLens_label">Camera %s</string>
-    <string name="ui_videoRecorder_action_start_settings_start_label">Start Recording</string>
-    <string name="ui_videoRecorder_action_start_settings_label">Prepare your recording</string>
-    <string name="ui_videoRecorder_action_start_settings_cameraLens_selection_label">Select camera</string>
-    <string name="ui_videoRecorder_action_preview_label">Hold down on button to preview your camera</string>
-    <string name="ui_videoRecorder_action_torch_off">Disable Torch</string>
-    <string name="ui_videoRecorder_action_torch_on">Enable Torch</string>
-    <string name="ui_videoRecorder_action_configure_label">Press long for configuration</string>
-    <string name="ui_recorder_action_changeMaxDuration_title">When stopped, save the last...</string>
-    <string name="ui_recorder_info_startTime_short">Recording started at %s</string>
-    <string name="ui_recorder_info_startTime_full">Recording started %s</string>
-    <string name="ui_recorder_info_saveNowTime">Press to save from %s till now</string>
-    <string name="ui_videoRecorder_info_starting">Video Recorder is starting...</string>
+    <string name="ui_videoRecorder_action_start_label">Memo</string>
+    <string name="ui_videoRecorder_action_start_settings_enableAudio_label">Include sound</string>
+    <string name="ui_videoRecorder_action_start_settings_cameraLens_back_label">Back</string>
+    <string name="ui_videoRecorder_action_start_settings_cameraLens_front_label">Front</string>
+    <string name="ui_videoRecorder_action_start_settings_cameraLens_external_label">External</string>
+    <string name="ui_videoRecorder_action_start_settings_cameraLens_label">Lens %s</string>
+    <string name="ui_videoRecorder_action_start_settings_start_label">Start</string>
+    <string name="ui_videoRecorder_action_start_settings_label">Options</string>
+    <string name="ui_videoRecorder_action_start_settings_cameraLens_selection_label">Lens</string>
+    <string name="ui_videoRecorder_action_preview_label">Hold to preview</string>
+    <string name="ui_videoRecorder_action_torch_off">Light off</string>
+    <string name="ui_videoRecorder_action_torch_on">Light on</string>
+    <string name="ui_videoRecorder_action_configure_label">Long press for options</string>
+    <string name="ui_recorder_action_changeMaxDuration_title">Retention window</string>
+    <string name="ui_recorder_info_startTime_short">Started %s</string>
+    <string name="ui_recorder_info_startTime_full">Started %s</string>
+    <string name="ui_recorder_info_saveNowTime">Range: from %s</string>
+    <string name="ui_videoRecorder_info_starting">Preparing…</string>
     <string name="ui_locked_title">Alibi is locked</string>
     <string name="ui_locked_unlocked">Unlock</string>
     <string name="ui_settings_option_enableAppLock_title">Enable App Lock</string>
@@ -188,7 +188,7 @@
     <string name="ui_settings_option_saveFolder_externalPermissionRequired_title">Permission required</string>
     <string name="ui_settings_option_saveFolder_externalPermissionRequired_text">To access the DCIM folder, you need to grant Alibi the permission to access external storage. Alibi will only use this permission to write your recordings to the DCIM folder.</string>
     <string name="ui_settings_option_saveFolder_externalPermissionRequired_action_confirm">Grant permission</string>
-    <string name="ui_recorder_error_batchesInaccessible_description">Alibi couldn\'t access or write to the batches folder. Try to choose a different folder or use the internal storage instead. The recording has been aborted.</string>
+    <string name="ui_recorder_error_batchesInaccessible_description">Cannot access target folder. Try another folder or internal storage.</string>
     <string name="ui_severeError_fileSaverUnavailable_title">File Manager app not found</string>
     <string name="ui_severeError_fileSaverUnavailable_text">Alibi couldn\'t find a file manager app on your phone. Please install a file manager app and try again. If this message still appears, you can try using a custom batches folder in the advanced settings section. Alibi may not fully work on your device.</string>
     <string name="ui_videoRecorder_state_recording_title">Recording Video</string>
@@ -201,9 +201,9 @@
     <string name="ui_settings_option_saveFolder_explainInternalFolder_explanation">To protect your privacy, Alibi stores its batches into its own private, encrypted storage. This storage is only accessible by Alibi and can\'t be accessed by other apps or by a possible intruder. Once you save the recording, you will be asked where you want to save the recording to.</string>
     <string name="ui_rotateDevice_portrait_label">Please rotate your device to portait mode</string>
     <string name="goBack">Back</string>
-    <string name="ui_recorder_action_saveCurrent">Save now?</string>
-    <string name="ui_recorder_action_saveCurrent_explanation">You can save the current ongoing recording by pressing and holding down on the save button. The recording will continue in the background.</string>
-    <string name="ui_recorder_lowOnStorage_hint">You are low on storage. Alibi may not function properly. Please free up some space.</string>
+    <string name="ui_recorder_action_saveCurrent">Export current cache</string>
+    <string name="ui_recorder_action_saveCurrent_explanation">Current task continues in the background.</string>
+    <string name="ui_recorder_lowOnStorage_hint">Low storage space. Please free up some space.</string>
     <string name="ui_recorder_lowOnStorage_hintANDswitchSaveFolder">You are low on storage. Alibi may not function properly. Please free up some space. Alternatively, change the batches folder to a different location in the settings.</string>
     <string name="ui_welcome_timeSettings_title">How long should Alibi remember?</string>
     <string name="ui_welcome_timeSettings_message">Alibi will continuously record and delete old recordings to make space for new ones. You decide how long Alibi should remember the past.</string>
@@ -257,7 +257,7 @@
     <string name="ui_recorder_export_fallback_inaccessible">Default export folder is inaccessible; switched to manual save.</string>
     <string name="ui_recorder_export_fallback_permission">Storage permission missing; switched to manual save.</string>
     <string name="ui_recorder_action_save_openFile">Open</string>
-    <string name="ui_recorder_lowOnStorage_videoHint">Storage is low for long video recordings; audio recording is unaffected.</string>
+    <string name="ui_recorder_lowOnStorage_videoHint">Storage space is low. Consider freeing up space.</string>
     <string name="ui_welcome_exportLocation_title">Where should Alibi export saved recordings?</string>
     <string name="ui_welcome_exportLocation_message">Ongoing temporary segments are always buffered safely inside private app storage. Choose where final exported recordings should be saved.</string>
     <string name="ui_settings_option_keepAlive_title">Background keep-alive &amp; battery</string>
@@ -287,9 +287,9 @@
     <string name="ui_settings_videoCapabilities_otherLabel">Camera %1$s</string>
     <string name="ui_settings_videoCapabilities_cameraXLine">CameraX: %1$s | FPS: %2$s</string>
     <string name="ui_settings_videoCapabilities_camera2Line">Camera2 Standard: Max %1$s | 4K max %2$s fps | FPS: %3$s</string>
-    <string name="ui_settings_videoCapabilities_highSpeedLine">Camera2 HighSpeed: %1$s</string>
+    <string name="ui_settings_videoCapabilities_highSpeedLine">Camera2 HighSpeed (slow-mo only, not used): %1$s</string>
     <string name="ui_settings_videoCapabilities_oemLimitNote">Note: System Camera may offer 4K 60/120fps via vendor-private HAL modes not exposed to third-party apps.</string>
-    <string name="ui_settings_videoCapabilities_unlockHint">Camera2 high-spec / high-speed engine will automatically unlock 4K / 60fps when CameraX is restricted by the system.</string>
+    <string name="ui_settings_videoCapabilities_unlockHint">Standard Camera2 session will unlock 4K / 60fps when CameraX is restricted (slow-motion HighSpeed sessions are disabled to prevent green-frame flicker).</string>
     <string name="ui_settings_videoCapabilities_none">None</string>
     <string name="ui_settings_videoQuality_badge_camerax">Native CameraX</string>
     <string name="ui_settings_videoQuality_badge_camera2Unlock">Unlocked via Camera2</string>
@@ -319,25 +319,25 @@
     <string name="shortcut_quick_save_long">Save Current Buffer</string>
     <string name="shortcut_history_short">History</string>
     <string name="shortcut_history_long">Export History Library</string>
-    <string name="ui_recorder_action_bookmark">Bookmark</string>
-    <string name="ui_recorder_action_bookmark_count">Bookmarked (%1$d)</string>
-    <string name="ui_recorder_action_blackout">Blackout</string>
-    <string name="ui_recorder_blackout_exitHint">Double-tap or long-press to exit blackout</string>
-    <string name="ui_export_trim_title">Select export range</string>
+    <string name="ui_recorder_action_bookmark">Mark</string>
+    <string name="ui_recorder_action_bookmark_count">Marked (%1$d)</string>
+    <string name="ui_recorder_action_blackout">Dim screen</string>
+    <string name="ui_recorder_blackout_exitHint">Double-tap or long-press to restore</string>
+    <string name="ui_export_trim_title">Export range</string>
     <string name="ui_export_trim_all">All</string>
     <string name="ui_export_trim_1m">Last 1m</string>
     <string name="ui_export_trim_5m">Last 5m</string>
     <string name="ui_export_trim_10m">Last 10m</string>
     <string name="ui_export_trim_30m">Last 30m</string>
-    <string name="ui_export_trim_bookmarked">Bookmarked</string>
+    <string name="ui_export_trim_bookmarked">Marked only</string>
     <string name="ui_export_trim_custom">Custom range</string>
-    <string name="ui_export_trim_summary">Selected %1$d segment(s) · ~%2$02d:%3$02d</string>
-    <string name="ui_history_title">Export History</string>
-    <string name="ui_history_empty">No exported recordings yet</string>
+    <string name="ui_export_trim_summary">Selected %1$d item(s) · ~%2$02d:%3$02d</string>
+    <string name="ui_history_title">Files</string>
+    <string name="ui_history_empty">No files yet</string>
     <string name="ui_history_stats_count">%1$d item(s)</string>
     <string name="ui_history_filter_all">All</string>
-    <string name="ui_history_filter_audio">Audio</string>
-    <string name="ui_history_filter_video">Video</string>
+    <string name="ui_history_filter_audio">Notes</string>
+    <string name="ui_history_filter_video">Memo</string>
     <string name="ui_history_action_play">Play</string>
     <string name="ui_history_action_share">Share</string>
     <string name="ui_history_action_openExternal">Open externally</string>

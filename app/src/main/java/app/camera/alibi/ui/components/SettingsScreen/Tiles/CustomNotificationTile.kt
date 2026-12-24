@@ -1,0 +1,50 @@
+package app.camera.alibi.ui.components.SettingsScreen.Tiles
+
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.camera.alibi.R
+import app.camera.alibi.db.AppSettings
+import app.camera.alibi.ui.components.atoms.SettingsTile
+
+@Composable
+fun CustomNotificationTile(
+    onNavigateToCustomRecordingNotifications: () -> Unit,
+    settings: AppSettings,
+) {
+    val label = if (settings.notificationSettings == null)
+        stringResource(R.string.ui_settings_option_customNotification_description_setup)
+    else stringResource(
+        R.string.ui_settings_option_customNotification_description_edit
+    )
+
+    SettingsTile(
+        firstModifier = Modifier
+            .clickable {
+
+                onNavigateToCustomRecordingNotifications()
+            }
+            .semantics { contentDescription = label },
+        title = stringResource(R.string.ui_settings_option_customNotification_title),
+        description = label,
+        leading = {
+            Icon(
+                Icons.Default.Notifications,
+                contentDescription = null,
+            )
+        },
+        trailing = {
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+            )
+        }
+    )
+}
