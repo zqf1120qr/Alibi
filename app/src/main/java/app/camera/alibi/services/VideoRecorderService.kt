@@ -697,21 +697,29 @@ class VideoRecorderService :
             fmp4Engine?.close()
             fmp4Engine = null
 
-            val targetRes = plan.camera2Resolution
-                ?: VideoRecordingPlanner.qualityKeyToResolution(videoSettings.quality)
+            val chosenRes = plan.camera2Resolution
+                ?: VideoRecordingPlanner.selectBestCamera2Size(videoSettings.quality, capability.camera2Sizes)
                 ?: VideoRecordingPlanner.VideoResolution(1920, 1080)
-            val chosenRes = capability.camera2Sizes
-                .firstOrNull { it.width == targetRes.width && it.height == targetRes.height }
-                ?: capability.camera2Sizes.firstOrNull { it.width == 1920 && it.height == 1080 }
-                ?: capability.camera2Sizes.firstOrNull { it.width == 1280 && it.height == 720 }
-                ?: targetRes
+            val fmp4MaxFps = capability.maxFpsForResolution(chosenRes)
+            val fmp4FpsMatch = VideoRecordingPlanner.selectBestFpsRange(
+                targetFps = videoSettings.targetFrameRate,
+                supportedRanges = capability.camera2FpsRanges,
+                maxResolutionFps = fmp4MaxFps,
+            )
+            val fmp4EffectiveFps = fmp4FpsMatch.effectiveUpperFps ?: fmp4MaxFps?.coerceAtMost(30) ?: 30
+            val fmp4BitRate = VideoRecordingPlanner.recommendVideoBitRate(
+                width = chosenRes.width,
+                height = chosenRes.height,
+                fps = fmp4EffectiveFps,
+                configuredBitRate = videoSettings.targetedVideoBitRate,
+            )
 
             val fmp4 = FragmentedMp4VideoEngine(this@VideoRecorderService)
             val opened = fmp4.open(
                 cameraId = capability.cameraId,
                 resolution = chosenRes,
-                fpsRange = plan.fpsMatch.selectedRange,
-                videoBitRate = plan.effectiveVideoBitRate ?: 16_000_000,
+                fpsRange = fmp4FpsMatch.selectedRange,
+                videoBitRate = fmp4BitRate,
                 enableAudio = enableAudio,
                 stabilizationMode = stabilizationMode,
                 onPreempted = { reason -> onCameraPreempted(reason) },
@@ -729,11 +737,26 @@ class VideoRecorderService :
                 val specLabel = buildSpecLabel(
                     width = chosenRes.width,
                     height = chosenRes.height,
-                    fps = plan.fpsMatch.effectiveUpperFps ?: 30,
+                    fps = fmp4EffectiveFps,
                 )
+                val requestedMinShortSide = when (videoSettings.quality) {
+                    "UHD" -> 2160
+                    "FHD" -> 1080
+                    "HD" -> 720
+                    else -> 0
+                }
+                val resolutionDowngraded = requestedMinShortSide > 0 &&
+                    minOf(chosenRes.width, chosenRes.height) < requestedMinShortSide
+                val fpsDowngraded = videoSettings.targetFrameRate != null &&
+                    fmp4EffectiveFps < videoSettings.targetFrameRate
+                val fallbackNotice = if (resolutionDowngraded || fpsDowngraded) {
+                    buildFallbackNoticeText(specLabel)
+                } else {
+                    null
+                }
                 updateResolvedVideoSpec(
                     getString(R.string.ui_videoRecorder_spec_active_fmp4, specLabel),
-                    null,
+                    fallbackNotice,
                 )
                 withContext(Dispatchers.Main) {
                     cameraControl = fmp4.torchControl.also { it.init() }

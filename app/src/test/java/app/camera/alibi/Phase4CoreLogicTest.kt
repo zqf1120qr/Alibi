@@ -5,10 +5,14 @@ import app.camera.alibi.db.RecordingBookmark
 import app.camera.alibi.db.RecordingInformation
 import app.camera.alibi.helpers.MediaConverter
 import app.camera.alibi.helpers.SegmentExportFilter
+import app.camera.alibi.services.FragmentedMp4VideoEngine
 import app.camera.alibi.services.ZeroGapAudioEngine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
 import java.time.LocalDateTime
 
 class Phase4CoreLogicTest {
@@ -118,5 +122,37 @@ class Phase4CoreLogicTest {
         assertTrue(decoded.videoRecorderSettings.enableCrashSafeFmp4)
         assertEquals(setOf(2L), decoded.lastRecording?.bookmarkedSegments)
         assertEquals(1, decoded.lastRecording?.bookmarks?.size)
+    }
+
+    @Test
+    fun fmp4AudioPts_isSampleAccurateWithoutDrift() {
+        assertEquals(0L, FragmentedMp4VideoEngine.computeSampleAccuratePtsUs(0L, 48_000))
+        assertEquals(21_333L, FragmentedMp4VideoEngine.computeSampleAccuratePtsUs(1024L, 48_000))
+        assertEquals(3_328_000L, FragmentedMp4VideoEngine.computeSampleAccuratePtsUs(156L * 1024L, 48_000))
+    }
+
+    @Test
+    fun isFragmentedMp4_detectsMoofBoxAccurately() {
+        fun buildBox(type: String, payloadSize: Int): ByteArray {
+            val total = 8 + payloadSize
+            return ByteBuffer.allocate(total)
+                .putInt(total)
+                .put(type.toByteArray(Charsets.US_ASCII))
+                .array()
+        }
+
+        val standardMp4 = File.createTempFile("std-", ".mp4")
+        val fragmentedMp4 = File.createTempFile("frag-", ".mp4")
+        try {
+            standardMp4.writeBytes(buildBox("ftyp", 12) + buildBox("moov", 24) + buildBox("mdat", 32))
+            fragmentedMp4.writeBytes(
+                buildBox("ftyp", 12) + buildBox("moov", 24) + buildBox("moof", 16) + buildBox("mdat", 32),
+            )
+            assertFalse(MediaConverter.isFragmentedMp4(standardMp4))
+            assertTrue(MediaConverter.isFragmentedMp4(fragmentedMp4))
+        } finally {
+            standardMp4.delete()
+            fragmentedMp4.delete()
+        }
     }
 }

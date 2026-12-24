@@ -5,7 +5,9 @@ import app.camera.alibi.db.AudioRecorderSettings
 import app.camera.alibi.db.RecordingInformation
 import app.camera.alibi.db.VideoRecorderSettings
 import app.camera.alibi.helpers.BatchesFolder
+import app.camera.alibi.helpers.CameraCapabilitiesProbe
 import app.camera.alibi.helpers.VideoRecordingPlanner
+import app.camera.alibi.ui.utils.CameraInfo
 import app.camera.alibi.helpers.VideoRecordingPlanner.AppliedStabilization
 import app.camera.alibi.helpers.VideoRecordingPlanner.EngineType
 import app.camera.alibi.helpers.VideoRecordingPlanner.FpsMatchKind
@@ -267,5 +269,36 @@ class VideoRecordingPlannerAndProgressTest {
             AppliedStabilization.NONE,
             VideoRecordingPlanner.resolveStabilization(off, supportsVideoEis = true, supportsPreviewEis = true, supportsOis = true),
         )
+    }
+
+    @Test
+    fun selectBestCamera2Size_picks4kForHighestAndAuto() {
+        val sizes = listOf(VideoResolution(3840, 2160), VideoResolution(1920, 1080), VideoResolution(1280, 720))
+        assertEquals(VideoResolution(3840, 2160), VideoRecordingPlanner.selectBestCamera2Size("HIGHEST", sizes))
+        assertEquals(VideoResolution(3840, 2160), VideoRecordingPlanner.selectBestCamera2Size(null, sizes))
+        assertEquals(VideoResolution(3840, 2160), VideoRecordingPlanner.selectBestCamera2Size("UHD", sizes))
+    }
+
+    @Test
+    fun cameraCapabilityMaxFpsForResolution_honorsEncoderProfile4k60() {
+        val res4k = VideoResolution(3840, 2160)
+        val cap60 = CameraCapabilitiesProbe.CameraCapabilityInfo(
+            cameraId = "0",
+            lens = CameraInfo.Lens.BACK,
+            cameraXQualities = emptyList(),
+            cameraXQualityKeys = emptySet(),
+            cameraXQualityMaxFpsMap = emptyMap(),
+            cameraXFpsRanges = emptyList(),
+            camera2Sizes = listOf(res4k, VideoResolution(1920, 1080)),
+            camera2FpsRanges = listOf(FpsRange(30, 30), FpsRange(30, 60)),
+            camera2SizeMaxFpsMap = mapOf(res4k to 30),
+            camera2HighSpeedMap = emptyMap(),
+            encoderProfile4kMaxFps = 60,
+            hasCameraXProbe = false,
+        )
+        assertEquals(60, cap60.maxFpsForResolution(res4k))
+
+        val capCappedByAe = cap60.copy(camera2FpsRanges = listOf(FpsRange(30, 30)))
+        assertEquals(30, capCappedByAe.maxFpsForResolution(res4k))
     }
 }

@@ -135,7 +135,7 @@ class MediaConverter {
                 try {
                     val outFile = File(outputFile)
                     outFile.parentFile?.mkdirs()
-                    if (inputs.size == 1) {
+                    if (inputs.size == 1 && !isFragmentedMp4(File(inputs.first()))) {
                         copySingleInputToOutput(inputs.first(), outFile)
                         onProgress(1000)
                         completer.complete(Unit)
@@ -158,6 +158,88 @@ class MediaConverter {
                 }
             }
             return completer
+        }
+
+        /**
+         * 检测 MP4 文件顶层是否存在 moof box（Fragmented MP4）。
+         * 单段 fMP4 导出时需经 MediaMuxer 重封装为带完整 moov/stts 索引的标准 MP4，避免播放器异常倍速或进度条失效。
+         */
+        internal fun isFragmentedMp4(file: File): Boolean {
+            if (!file.exists() || file.length() < 8L) return false
+            return try {
+                FileInputStream(file).use { input ->
+                    val header = ByteArray(8)
+                    val extSize = ByteArray(8)
+                    val fileLength = file.length()
+                    var offset = 0L
+                    while (offset + 8L <= fileLength) {
+                        if (readFully(input, header) != 8) return false
+                        val size32 = ((header[0].toLong() and 0xFFL) shl 24) or
+                            ((header[1].toLong() and 0xFFL) shl 16) or
+                            ((header[2].toLong() and 0xFFL) shl 8) or
+                            (header[3].toLong() and 0xFFL)
+                        val type = String(header, 4, 4, Charsets.US_ASCII)
+                        if (type == "moof") {
+                            return true
+                        }
+                        val boxSize: Long
+                        val headerSize: Long
+                        when (size32) {
+                            1L -> {
+                                if (readFully(input, extSize) != 8) return false
+                                var s = 0L
+                                for (i in 0 until 8) {
+                                    s = (s shl 8) or (extSize[i].toLong() and 0xFFL)
+                                }
+                                boxSize = s
+                                headerSize = 16L
+                            }
+                            0L -> {
+                                boxSize = fileLength - offset
+                                headerSize = 8L
+                            }
+                            else -> {
+                                boxSize = size32
+                                headerSize = 8L
+                            }
+                        }
+                        if (boxSize < headerSize) return false
+                        val payload = boxSize - headerSize
+                        if (payload > fileLength - offset - headerSize) return false
+                        skipFully(input, payload)
+                        offset += boxSize
+                    }
+                    false
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        private fun readFully(input: FileInputStream, buffer: ByteArray): Int {
+            var total = 0
+            while (total < buffer.size) {
+                val n = input.read(buffer, total, buffer.size - total)
+                if (n <= 0) break
+                total += n
+            }
+            return total
+        }
+
+        private fun skipFully(input: FileInputStream, count: Long) {
+            var remaining = count
+            val scratch = ByteArray(8192)
+            while (remaining > 0L) {
+                val skipped = input.skip(remaining)
+                if (skipped > 0L) {
+                    remaining -= skipped
+                } else {
+                    val toRead = remaining.coerceAtMost(scratch.size.toLong()).toInt()
+                    val read = input.read(scratch, 0, toRead)
+                    if (read <= 0) break
+                    remaining -= read
+                }
+            }
         }
 
         private fun copySingleInputToOutput(inputPath: String, outFile: File) {
@@ -402,6 +484,8 @@ class MediaConverter {
                         var segAudioFirstPtsUs = -1L
                         var maxRawVideoPtsUs = -1L
                         var sawVideoKeyFrame = !isVideo
+                        var wroteVideoInSeg = false
+                        var wroteAudioInSeg = false
                         var lastVideoPtsInSegUs = segStartOffsetUs
                         var lastAudioPtsInSegUs = segStartOffsetUs
 
@@ -446,9 +530,10 @@ class MediaConverter {
                                     maxRawVideoPtsUs = rawPtsUs
                                     if (segVideoFirstPtsUs < 0L) segVideoFirstPtsUs = rawPtsUs
                                     var candidatePts = segStartOffsetUs + (rawPtsUs - segVideoFirstPtsUs).coerceAtLeast(0L)
-                                    if (candidatePts <= lastVideoPtsInSegUs && totalWrittenSamples > 0L) {
+                                    if (wroteVideoInSeg && candidatePts <= lastVideoPtsInSegUs) {
                                         candidatePts = lastVideoPtsInSegUs + 1_000L
                                     }
+                                    wroteVideoInSeg = true
                                     lastVideoPtsInSegUs = candidatePts
                                     adjustedPtsUs = candidatePts
                                     outTrack = outVideoTrack
@@ -460,9 +545,10 @@ class MediaConverter {
                                     }
                                     if (segAudioFirstPtsUs < 0L) segAudioFirstPtsUs = rawPtsUs
                                     var candidatePts = segStartOffsetUs + (rawPtsUs - segAudioFirstPtsUs).coerceAtLeast(0L)
-                                    if (candidatePts <= lastAudioPtsInSegUs && totalWrittenSamples > 0L) {
+                                    if (wroteAudioInSeg && candidatePts <= lastAudioPtsInSegUs) {
                                         candidatePts = lastAudioPtsInSegUs + 1_000L
                                     }
+                                    wroteAudioInSeg = true
                                     lastAudioPtsInSegUs = candidatePts
                                     adjustedPtsUs = candidatePts
                                     outTrack = outAudioTrack

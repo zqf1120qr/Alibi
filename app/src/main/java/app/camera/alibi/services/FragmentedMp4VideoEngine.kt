@@ -74,6 +74,9 @@ class FragmentedMp4VideoEngine(
     private var audioTrackId: Int = -1
     private val muxerWriteLock = Any()
     private val isRecordingSegment = AtomicBoolean(false)
+    @Volatile
+    private var videoKeyFrameReady: Boolean = false
+    private val audioSampleRate = 48_000
 
     private var activeOutputFile: File? = null
     private var cameraId: String = "0"
@@ -251,6 +254,7 @@ class FragmentedMp4VideoEngine(
         if (isClosing) return false
 
         stopActiveSegment()
+        videoKeyFrameReady = false
 
         return try {
             outputFile.parentFile?.mkdirs()
@@ -281,16 +285,30 @@ class FragmentedMp4VideoEngine(
                 setInteger(MediaFormat.KEY_FRAME_RATE, targetFps)
                 // 每 1 秒强制输出关键帧，确保 1.5s fragment 边界稳定落盘
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+                setInteger(MediaFormat.KEY_PRIORITY, 0)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    setInteger(MediaFormat.KEY_OPERATING_RATE, targetFps)
+                }
             }
 
             val vEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-            vEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            try {
+                vEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            } catch (e: Exception) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    Log.w(TAG, "Video encoder configure failed with KEY_OPERATING_RATE=$targetFps, retrying without it: ${e.message}")
+                    videoFormat.removeKey(MediaFormat.KEY_OPERATING_RATE)
+                    vEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                } else {
+                    throw e
+                }
+            }
             val surface = vEncoder.createInputSurface()
 
             var aEncoder: MediaCodec? = null
             var aRecord: AudioRecord? = null
             if (enableAudio) {
-                val sampleRate = 48_000
+                val sampleRate = audioSampleRate
                 val channelConfig = AudioFormat.CHANNEL_IN_MONO
                 val audioFormat = MediaFormat.createAudioFormat(
                     MediaFormat.MIMETYPE_AUDIO_AAC,
@@ -302,6 +320,7 @@ class FragmentedMp4VideoEngine(
                         MediaCodecInfo.CodecProfileLevel.AACObjectLC,
                     )
                     setInteger(MediaFormat.KEY_BIT_RATE, 128_000)
+                    setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16_384)
                 }
                 val minBuf = AudioRecord.getMinBufferSize(
                     sampleRate,
@@ -434,23 +453,29 @@ class FragmentedMp4VideoEngine(
 
         if (aEncoder != null && aRecord != null) {
             audioCaptureThread = Thread({
-                val pcmBuffer = ByteArray(4096)
+                val pcmBuffer = ByteArray(2048) // 正好 1024 采样 @ 16-bit mono
+                var totalSubmittedSamples = 0L
                 while (isRecordingSegment.get()) {
                     val read = runCatching { aRecord.read(pcmBuffer, 0, pcmBuffer.size) }.getOrDefault(-1)
                     if (read <= 0) continue
-                    val inputIndex = runCatching { aEncoder.dequeueInputBuffer(10_000L) }.getOrDefault(-1)
-                    if (inputIndex >= 0) {
-                        val buf = aEncoder.getInputBuffer(inputIndex) ?: continue
+                    var offset = 0
+                    while (offset < read && isRecordingSegment.get()) {
+                        val inputIndex = runCatching { aEncoder.dequeueInputBuffer(10_000L) }.getOrDefault(-1)
+                        if (inputIndex < 0) continue
+                        val buf = aEncoder.getInputBuffer(inputIndex) ?: break
                         buf.clear()
-                        val copyLen = read.coerceAtMost(buf.remaining())
-                        buf.put(pcmBuffer, 0, copyLen)
-                        val ptsUs = ((System.nanoTime() - baseTimeNs) / 1000L).coerceAtLeast(0L)
+                        val copyLen = (read - offset).coerceAtMost(buf.remaining())
+                        if (copyLen <= 0) break
+                        buf.put(pcmBuffer, offset, copyLen)
+                        val ptsUs = computeSampleAccuratePtsUs(totalSubmittedSamples, audioSampleRate)
                         aEncoder.queueInputBuffer(inputIndex, 0, copyLen, ptsUs, 0)
+                        totalSubmittedSamples += (copyLen / 2).toLong()
+                        offset += copyLen
                     }
                 }
                 val eosIndex = runCatching { aEncoder.dequeueInputBuffer(50_000L) }.getOrDefault(-1)
                 if (eosIndex >= 0) {
-                    val ptsUs = ((System.nanoTime() - baseTimeNs) / 1000L).coerceAtLeast(0L)
+                    val ptsUs = computeSampleAccuratePtsUs(totalSubmittedSamples, audioSampleRate)
                     runCatching {
                         aEncoder.queueInputBuffer(
                             eosIndex,
@@ -483,6 +508,7 @@ class FragmentedMp4VideoEngine(
         var firstPtsUs = -1L
         var lastPtsUs = -1L
         var sawVideoKeyFrame = !isVideo
+        var writtenAudioFrames = 0L
         while (true) {
             val status = try {
                 encoder.dequeueOutputBuffer(codecInfo, 20_000L)
@@ -526,11 +552,19 @@ class FragmentedMp4VideoEngine(
                                 (!expectAudio || audioTrackId >= 0 || audioTimeoutReached)
                         }
 
-                        // 等待视频轨（及预期音频轨，最多 1.5s）就绪，且视频首帧必须为关键帧，防止首帧黑屏/花屏
-                        if (trackId >= 0 && tracksReady) {
+                        // 等待视频轨（及预期音频轨，最多 1.5s）就绪，且视频首帧必须为关键帧，音频等待视频首关键帧起跑避免音画漂移
+                        val audioTimeoutReached =
+                            (android.os.SystemClock.elapsedRealtime() - startElapsedMs) > 1_500L
+                        val canWriteNow = if (isVideo) {
+                            trackId >= 0 && tracksReady
+                        } else {
+                            trackId >= 0 && tracksReady && (videoKeyFrameReady || audioTimeoutReached)
+                        }
+                        if (canWriteNow) {
                             if (isVideo && !sawVideoKeyFrame) {
                                 if (isKeyFrame) {
                                     sawVideoKeyFrame = true
+                                    videoKeyFrameReady = true
                                 } else {
                                     runCatching { encoder.releaseOutputBuffer(status, false) }
                                     if (isEos) break
@@ -538,13 +572,28 @@ class FragmentedMp4VideoEngine(
                                 }
                             }
 
-                            val rawPtsUs = codecInfo.presentationTimeUs.coerceAtLeast(0L)
-                            if (firstPtsUs < 0L) firstPtsUs = rawPtsUs
-                            var normPtsUs = (rawPtsUs - firstPtsUs).coerceAtLeast(0L)
-                            if (normPtsUs <= lastPtsUs) {
-                                normPtsUs = lastPtsUs + 1_000L
+                            val normPtsUs = if (isVideo) {
+                                val rawPtsUs = codecInfo.presentationTimeUs.coerceAtLeast(0L)
+                                if (firstPtsUs < 0L) {
+                                    firstPtsUs = rawPtsUs
+                                    lastPtsUs = 0L
+                                    0L
+                                } else {
+                                    var candidate = (rawPtsUs - firstPtsUs).coerceAtLeast(0L)
+                                    if (candidate <= lastPtsUs) {
+                                        candidate = lastPtsUs + 1_000L
+                                    }
+                                    lastPtsUs = candidate
+                                    candidate
+                                }
+                            } else {
+                                val candidate = computeSampleAccuratePtsUs(
+                                    writtenAudioFrames * 1024L,
+                                    audioSampleRate,
+                                )
+                                writtenAudioFrames += 1L
+                                candidate
                             }
-                            lastPtsUs = normPtsUs
 
                             encodedData.position(codecInfo.offset)
                             encodedData.limit(codecInfo.offset + codecInfo.size)
@@ -738,5 +787,10 @@ class FragmentedMp4VideoEngine(
         private const val FRAGMENT_DURATION_MS = 1_500L
         private const val OPEN_TIMEOUT_MS = 5_000L
         private const val SESSION_TIMEOUT_MS = 4_000L
+
+        internal fun computeSampleAccuratePtsUs(totalSamples: Long, sampleRate: Int): Long {
+            if (totalSamples <= 0L || sampleRate <= 0) return 0L
+            return (totalSamples * 1_000_000L) / sampleRate.toLong()
+        }
     }
 }

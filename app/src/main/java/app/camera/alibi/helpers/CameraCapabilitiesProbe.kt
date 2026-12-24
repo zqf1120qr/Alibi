@@ -128,11 +128,16 @@ object CameraCapabilitiesProbe {
         fun maxFpsForResolution(resolution: VideoResolution): Int? {
             val durationCap = camera2SizeMaxFpsMap[resolution]
             val aeCap = camera2FpsRanges.maxOfOrNull { it.upper }
-            return when {
+            val standardCap = when {
                 durationCap != null && aeCap != null -> minOf(durationCap, aeCap)
                 durationCap != null -> durationCap
                 else -> aeCap
             }
+            if (resolution.isAtLeast4k && encoderProfile4kMaxFps != null) {
+                val profileCap = if (aeCap != null) minOf(encoderProfile4kMaxFps, aeCap) else encoderProfile4kMaxFps
+                return listOfNotNull(standardCap, profileCap).maxOrNull()
+            }
+            return standardCap
         }
 
         fun effectiveMaxResolutionShortLabel(): String = when {
